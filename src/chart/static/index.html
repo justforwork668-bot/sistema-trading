@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema de trading — Fase 1</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Velas históricas</h1>
+    <p class="aviso">
+      Fase 1. Solo se ven velas ya guardadas en este ordenador.
+      No hay botones de compra ni de venta, y no se envía ninguna orden.
+      El gráfico usa el precio bid de Dukascopy. Las horas están en UTC.
+      Esto no es una cotización en vivo ni una recomendación.
+    </p>
+  </header>
+
+  <section class="controles">
+    <div class="grupo">
+      <span>Lista</span>
+      <button type="button" id="btn-oro" class="activo">Oro</button>
+      <button type="button" id="btn-divisas">Divisas</button>
+    </div>
+    <label>
+      Símbolo
+      <select id="simbolo"></select>
+    </label>
+    <div class="grupo" id="temporalidades">
+      <span>Temporalidad</span>
+      <button type="button" data-tf="1D">1D</button>
+      <button type="button" data-tf="1H" class="activo">1H</button>
+      <button type="button" data-tf="30m">30m</button>
+      <button type="button" data-tf="15m">15m</button>
+      <button type="button" data-tf="5m">5m</button>
+      <button type="button" data-tf="1m">1m</button>
+    </div>
+  </section>
+
+  <p id="estado" class="estado">Cargando...</p>
+  <div id="grafico"></div>
+
+  <script src="/static/lightweight-charts.standalone.production.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

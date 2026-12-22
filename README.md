@@ -1,1 +1,146 @@
-# sistema-trading
+# Sistema de trading — Fase 1
+
+Este programa es el primer paso del sistema de Jhon Pareja. En esta fase solo se ven **velas históricas** guardadas en el ordenador y un gráfico simple.
+
+No hay conexión con un broker. No se envían órdenes. No hay botones de comprar o vender. No hay señales. Esta fase no propone operaciones y no aplica reglas de estrategia.
+
+## Qué hace esta fase
+
+- Descarga velas históricas reales de Dukascopy.
+- Las guarda en disco, en `data/candles/`, y anota el índice en `data/market.sqlite`.
+- Abre un gráfico en el navegador, en esta dirección: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- Deja elegir un símbolo de la lista de **oro** o de la lista de **divisas**, y una temporalidad.
+
+Si cierras el programa y lo vuelves a abrir, las velas siguen ahí porque ya estaban guardadas.
+
+## Cómo arrancar en el Mac
+
+Hace falta Python 3. Abre la Terminal, entra en la carpeta del proyecto y copia estos comandos, uno detrás de otro:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+python scripts/descargar_historico.py
+PYTHONPATH=src python -m app.main
+```
+
+La descarga puede tardar, porque pide muchos archivos a la fuente. Cuando termine, abre el navegador en:
+
+```text
+http://127.0.0.1:8000
+```
+
+Para parar el programa, vuelve a la Terminal y pulsa `Control + C`.
+
+La próxima vez basta con:
+
+```bash
+source .venv/bin/activate
+PYTHONPATH=src python -m app.main
+```
+
+También puedes usar `bash scripts/arrancar.sh`.
+
+## De dónde salen las velas
+
+| Dato | Valor |
+|---|---|
+| Proveedor | Dukascopy Bank SA, archivo público `datafeed.dukascopy.com` |
+| Catálogo de símbolos | `https://freeserv.dukascopy.com/2.0/index.php?path=common%2Finstruments` |
+| Nombre del símbolo | El `historical_filename` de Dukascopy, por ejemplo `XAUUSD` o `EURUSD` |
+| Zona horaria de origen | UTC |
+| Zona horaria guardada | UTC |
+| Precio del gráfico | Bid |
+| Ask | Se guarda aparte, en las mismas filas, cuando Dukascopy publica el archivo ASK |
+| Volumen | Volumen de Dukascopy, en millones de unidades. **No** es volumen de ticks de MetaTrader |
+| Precio medio | No se usa. No se calcula un mid inventado |
+
+TradingView no es la fuente. No se scrapea TradingView y no se usa una API no oficial de TradingView.
+
+Estos precios sirven para ver el gráfico y probar el almacén. **No** son el precio del broker con el que Jhon operará más adelante. Cada broker puede cotizar un bid y un ask distintos.
+
+## Símbolos
+
+El oro y las divisas van en listas separadas.
+
+- **Oro:** todos los cruces cuyo instrumento en el catálogo de Dukascopy tiene base `XAU`, y que además se pudieron descargar.
+- **Divisas:** pares del mismo catálogo en los que las dos partes son divisas. No entran metales ni criptoactivos que Dukascopy nombra con seis letras, como Aave contra dólar. Solo se muestran los pares que se pudieron descargar.
+
+No se añade un símbolo que la fuente no nombre. Si un símbolo del catálogo no se pudo descargar, queda fuera del gráfico y se anota en `data/informe_descarga.json`.
+
+Jhon todavía no ha elegido un broker. Esta lista es la de Dukascopy, no la de un broker concreto.
+
+Cruces de oro cargados, los 26 que nombra el catálogo:
+
+`XAUAED`, `XAUAUD`, `XAUCAD`, `XAUCHF`, `XAUCNH`, `XAUCZK`, `XAUDKK`, `XAUEUR`, `XAUGBP`, `XAUHKD`, `XAUHUF`, `XAUILS`, `XAUJPY`, `XAUMXN`, `XAUNOK`, `XAUNZD`, `XAUPLN`, `XAURON`, `XAUSAR`, `XAUSEK`, `XAUSGD`, `XAUTHB`, `XAUTRY`, `XAUUSD`, `XAUXAG`, `XAUZAR`.
+
+`XAUXAG` es oro contra plata. El catálogo lo lista como cruce de oro, así que entra en la lista de oro y no en la de divisas.
+
+Pares de divisas cargados, los 298 que quedan en el catálogo después de quitar metales y cripto:
+
+`AEDCNH`, `AEDCZK`, `AEDHKD`, `AEDHUF`, `AEDJPY`, `AEDMXN`, `AEDRON`, `AEDSAR`, `AEDTHB`, `AEDTRY`, `AEDZAR`, `AUDAED`, `AUDCAD`, `AUDCHF`, `AUDCNH`, `AUDCZK`, `AUDDKK`, `AUDHKD`, `AUDHUF`, `AUDILS`, `AUDJPY`, `AUDMXN`, `AUDNOK`, `AUDNZD`, `AUDPLN`, `AUDRON`, `AUDSAR`, `AUDSEK`, `AUDSGD`, `AUDTHB`, `AUDTRY`, `AUDUSD`, `AUDZAR`, `CADAED`, `CADCHF`, `CADCNH`, `CADCZK`, `CADDKK`, `CADHKD`, `CADHUF`, `CADILS`, `CADJPY`, `CADMXN`, `CADNOK`, `CADPLN`, `CADRON`, `CADSAR`, `CADSEK`, `CADSGD`, `CADTHB`, `CADTRY`, `CADZAR`, `CHFAED`, `CHFCNH`, `CHFCZK`, `CHFDKK`, `CHFHKD`, `CHFHUF`, `CHFILS`, `CHFJPY`, `CHFMXN`, `CHFNOK`, `CHFPLN`, `CHFRON`, `CHFSAR`, `CHFSEK`, `CHFSGD`, `CHFTHB`, `CHFTRY`, `CHFZAR`, `CNHCZK`, `CNHHKD`, `CNHHUF`, `CNHJPY`, `CNHMXN`, `CNHTHB`, `CNHTRY`, `CNHZAR`, `CZKHUF`, `CZKJPY`, `CZKTHB`, `CZKTRY`, `DKKAED`, `DKKCNH`, `DKKCZK`, `DKKHKD`, `DKKHUF`, `DKKILS`, `DKKJPY`, `DKKMXN`, `DKKRON`, `DKKSAR`, `DKKTHB`, `DKKTRY`, `DKKZAR`, `EURAED`, `EURAUD`, `EURCAD`, `EURCHF`, `EURCNH`, `EURCZK`, `EURDKK`, `EURGBP`, `EURHKD`, `EURHUF`, `EURILS`, `EURJPY`, `EURMXN`, `EURNOK`, `EURNZD`, `EURPLN`, `EURRON`, `EURSAR`, `EURSEK`, `EURSGD`, `EURTHB`, `EURTRY`, `EURUSD`, `EURZAR`, `GBPAED`, `GBPAUD`, `GBPCAD`, `GBPCHF`, `GBPCNH`, `GBPCZK`, `GBPDKK`, `GBPHKD`, `GBPHUF`, `GBPILS`, `GBPJPY`, `GBPMXN`, `GBPNOK`, `GBPNZD`, `GBPPLN`, `GBPRON`, `GBPSAR`, `GBPSEK`, `GBPSGD`, `GBPTHB`, `GBPTRY`, `GBPUSD`, `GBPZAR`, `HKDCZK`, `HKDHUF`, `HKDJPY`, `HKDMXN`, `HKDTHB`, `HKDTRY`, `HKDZAR`, `ILSAED`, `ILSCNH`, `ILSCZK`, `ILSHKD`, `ILSHUF`, `ILSJPY`, `ILSMXN`, `ILSRON`, `ILSSAR`, `ILSTHB`, `ILSTRY`, `ILSZAR`, `JPYHUF`, `MXNCZK`, `MXNHUF`, `MXNJPY`, `MXNTHB`, `MXNTRY`, `NOKAED`, `NOKCNH`, `NOKCZK`, `NOKDKK`, `NOKHKD`, `NOKHUF`, `NOKILS`, `NOKJPY`, `NOKMXN`, `NOKRON`, `NOKSAR`, `NOKSEK`, `NOKTHB`, `NOKTRY`, `NOKZAR`, `NZDAED`, `NZDCAD`, `NZDCHF`, `NZDCNH`, `NZDCZK`, `NZDDKK`, `NZDHKD`, `NZDHUF`, `NZDILS`, `NZDJPY`, `NZDMXN`, `NZDNOK`, `NZDPLN`, `NZDRON`, `NZDSAR`, `NZDSEK`, `NZDSGD`, `NZDTHB`, `NZDTRY`, `NZDUSD`, `NZDZAR`, `PLNAED`, `PLNCNH`, `PLNCZK`, `PLNDKK`, `PLNHKD`, `PLNHUF`, `PLNILS`, `PLNJPY`, `PLNMXN`, `PLNNOK`, `PLNRON`, `PLNSAR`, `PLNSEK`, `PLNTHB`, `PLNTRY`, `PLNZAR`, `RONCNH`, `RONCZK`, `RONHKD`, `RONHUF`, `RONJPY`, `RONMXN`, `RONTHB`, `RONTRY`, `RONZAR`, `SARCNH`, `SARCZK`, `SARHKD`, `SARHUF`, `SARJPY`, `SARMXN`, `SARRON`, `SARTHB`, `SARTRY`, `SARZAR`, `SEKAED`, `SEKCNH`, `SEKCZK`, `SEKDKK`, `SEKHKD`, `SEKHUF`, `SEKILS`, `SEKJPY`, `SEKMXN`, `SEKRON`, `SEKSAR`, `SEKTHB`, `SEKTRY`, `SEKZAR`, `SGDAED`, `SGDCNH`, `SGDCZK`, `SGDDKK`, `SGDHKD`, `SGDHUF`, `SGDILS`, `SGDJPY`, `SGDMXN`, `SGDNOK`, `SGDPLN`, `SGDRON`, `SGDSAR`, `SGDSEK`, `SGDTHB`, `SGDTRY`, `SGDZAR`, `THBHUF`, `THBJPY`, `TRYHUF`, `TRYJPY`, `TRYTHB`, `USDCAD`, `USDCHF`, `USDCNH`, `USDCZK`, `USDDKK`, `USDHKD`, `USDHUF`, `USDILS`, `USDJPY`, `USDMXN`, `USDNOK`, `USDPLN`, `USDRON`, `USDSEK`, `USDSGD`, `USDTHB`, `USDTRY`, `USDZAR`, `ZARCZK`, `ZARHUF`, `ZARJPY`, `ZARMXN`, `ZARTHB`, `ZARTRY`.
+
+Si un archivo falló por un corte de red, conviene volver a ejecutar `python scripts/descargar_historico.py`: se reintentan los huecos temporales.
+
+No faltó ningún cruce de oro de los que Jhon citó como ejemplo (`XAUUSD`, `XAUEUR`, `XAUGBP`). La fuente sí los tiene.
+
+## Temporalidades
+
+Objetivo: 1D, 1H, 30m, 15m, 5m y 1m.
+
+Dukascopy publica archivos nativos de **1 minuto**, **1 hora** y **1 día**. En esta fase **no** publicó archivos nativos de 5 minutos, 15 minutos ni 30 minutos: la petición de `BID_candles_min_5.bi5` devolvió 404, igual que la de 15 y 30 minutos. Esas temporalidades se arman solo juntando velas reales de 1 minuto. Si en un tramo no hubo velas de 1 minuto, no se crea una vela de 5, 15 o 30 minutos. No se inventan precios para tapar el hueco del archivo nativo.
+
+El archivo mensual de velas horarias de **diciembre de 2026** puede no estar publicado todavía, porque el mes no ha terminado. Si falta, las horas de los días de diciembre que sí tienen minutos se arman solo con esas velas de 1 minuto.
+
+El archivo anual de velas diarias de **2026** no estaba publicado cuando se preparó esta fase. Las velas diarias de 2026 se arman solo con las velas horarias reales de 2026. Las de 2024 y 2025 salen del archivo diario de Dukascopy, si ese archivo existe para el símbolo.
+
+Las filas de relleno de Dukascopy (volumen 0 y el mismo precio en open, high, low y close, típicas del mercado cerrado) no se dibujan. El hueco se deja como hueco. No se inventan velas para taparlo.
+
+### Ventana descargada
+
+Dukascopy limita cuántas peticiones acepta. Por eso la ventana no es igual en las dos listas. El gráfico usa el bid en ambas.
+
+- Oro, 1m y las velas de 5m, 15m y 30m armadas con esos minutos: 17, 18 y 21 de diciembre de 2026, si el archivo existía.
+- Oro, 1H: octubre, noviembre y diciembre de 2026, si el archivo existía.
+- Oro, 1D: 2024 y 2025 desde el archivo diario; 2026 desde las horas, si faltaba el archivo anual.
+- Ask: se guarda aparte solo si ese archivo ASK ya se había bajado. En esta carga no se siguieron pidiendo archivos ASK nuevos, porque la fuente limita las peticiones. El gráfico muestra el bid.
+- Divisas: se pidió el bid de 1 minuto del 18 de diciembre de 2026. Las velas de 5m, 15m, 30m, 1H y 1D de ese día se armaron solo con esos minutos reales. Algunos pares que se bajaron antes conservan también la hora de noviembre de 2026 y el día de 2025, si esos archivos ya se habían guardado.
+- Divisas: el gráfico muestra bid.
+
+## Qué se ve en el gráfico
+
+1. Elige **Oro** o **Divisas**.
+2. Elige el símbolo.
+3. Pulsa 1D, 1H, 30m, 15m, 5m o 1m.
+4. Si esa temporalidad no está guardada para ese símbolo, aparece un aviso. No se dibujan velas inventadas.
+
+Las horas del gráfico están en UTC. Jhon aún no ha dicho en qué zona horaria quiere verlas.
+
+## Comprobar que quedó bien
+
+```bash
+source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+```
+
+Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ahí. También comprueban que no hay rutas ni botones para enviar órdenes.
+
+## Carpetas
+
+- `scripts/descargar_historico.py`: baja el histórico y lo guarda.
+- `src/market_data/`: lectura de Dukascopy y almacén local.
+- `src/chart/`: página del gráfico.
+- `src/app/`: arranque del programa local.
+- `data/`: velas guardadas. Esta carpeta no se sube al repositorio; se vuelve a llenar con la descarga.
+- `docs/estrategia/`: aquí irán los documentos de la estrategia, cuando Jhon los entregue.
+- `docs/reglas-aprobadas/`: vacío a propósito. No hay reglas aprobadas.
+
+## Lo que esta fase no hace
+
+- No se conecta a MetaTrader ni a un broker.
+- No envía órdenes.
+- No manda avisos de trades.
+- No calcula Fibonacci, ni tendencia, ni entradas.
+- No aplica las reglas de estrategia. El day trading de ese texto usa diario, 1 hora y 5 minutos. La Fase 1 solo guarda y muestra esas velas, junto con 30m, 15m y 1m. No calcula entradas.
