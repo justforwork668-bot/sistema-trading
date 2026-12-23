@@ -71,3 +71,26 @@ button.activo {
   height: calc(100vh - 270px);
   min-height: 420px;
 }
+
+a { color: var(--acento); }
+
+.ficha {
+  padding: 0 18px 18px;
+  max-width: 70rem;
+}
+
+.documento {
+  white-space: pre-wrap;
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  padding: 12px;
+  overflow: auto;
+}
+
+#subida {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}

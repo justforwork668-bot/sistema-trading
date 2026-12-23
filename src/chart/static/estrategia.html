@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estrategia aprobada</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <p><a href="/">Volver al gráfico</a></p>
+    <h1>Estrategia aprobada</h1>
+    <p class="aviso">
+      Jhon Pareja aprobó estas reglas el 22 de diciembre de 2026.
+      Esta pantalla las muestra. No pide otra aprobación.
+      Lo que sigue en null no está definido y no se rellena.
+      No hay propuestas de operación y no se envía ninguna orden.
+    </p>
+  </header>
+
+  <p id="estado-estrategia" class="estado">Cargando la versión aprobada...</p>
+  <section id="ficha" class="ficha"></section>
+
+  <section class="ficha">
+    <h2>Subir un PDF o un texto</h2>
+    <p class="aviso">El archivo se guarda para leerlo. No cambia la versión aprobada y no crea reglas nuevas.</p>
+    <form id="subida">
+      <input type="file" id="archivo" accept=".pdf,.txt,.md" required>
+      <button type="submit">Guardar documento</button>
+    </form>
+    <pre id="texto-subido" class="documento"></pre>
+  </section>
+
+  <script src="/static/estrategia.js"></script>
+</body>
+</html>
