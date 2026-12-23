@@ -5,6 +5,7 @@ const respuesta = document.getElementById("respuesta");
 const telegram = document.getElementById("telegram");
 const vigilancia = document.getElementById("vigilancia");
 const confirmacion = document.getElementById("confirmacion");
+let caducidad = null;
 
 async function estadoChat() {
   const datos = await fetch("/api/estado").then((r) => r.json());
@@ -34,6 +35,18 @@ async function preguntar(texto) {
     document.getElementById("simbolo").value = datos.simbolo || datos.prioridad;
   }
   confirmacion.hidden = !(http.ok && datos.pide_confirmacion);
+  if (caducidad) {
+    clearTimeout(caducidad);
+    caducidad = null;
+  }
+  if (http.ok && datos.pide_confirmacion && datos.caduca_en_segundos) {
+    caducidad = setTimeout(() => {
+      confirmacion.hidden = true;
+      respuesta.textContent =
+        datos.respuesta +
+        "\n\nLa pregunta caducó. Pasaron 12 horas sin respuesta. No se envió ninguna orden.";
+    }, datos.caduca_en_segundos * 1000);
+  }
   await estadoChat();
 }
 

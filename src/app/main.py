@@ -118,6 +118,7 @@ def estado():
         "ordenes": False,
         "senales": False,
         "broker": False,
+        "plazo_confirmacion_horas": 12,
         "zona_horaria": "UTC",
         "precio_grafico": "bid",
         "almacen": disco.resumen(),

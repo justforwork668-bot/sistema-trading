@@ -32,6 +32,9 @@ def test_chat_explica_por_que_no_hay_trade():
     assert texto.index("Contexto de XAUUSD") < texto.index("responde SÍ o NO")
     assert texto.index("Qué se puede decidir") < texto.index("responde SÍ o NO")
     assert "4069" not in texto
+    assert "12 horas" in bajo
+    assert datos["plazo_horas"] == 12
+    assert datos["caduca_en_segundos"] == 12 * 3600
 
 
 def test_prioridad_desde_el_chat():
@@ -96,6 +99,18 @@ def test_no_despues_del_contexto():
     assert "quedó anotado el no" in datos["respuesta"].lower()
 
 
+def test_si_tardio_no_cuenta():
+    cliente = _cliente()
+    cliente.post("/api/chat", json={"pregunta": "Analiza XAUUSD"})
+    CHARLA.pendiente["caduca"] = "2020-01-01T00:00:00Z"
+    datos = cliente.post("/api/chat", json={"pregunta": "SÍ"}).json()
+    assert datos["decision"] == "caducada"
+    assert datos["pide_confirmacion"] is False
+    assert datos["ordenes"] is False
+    assert "caducó" in datos["respuesta"].lower()
+    assert CHARLA.pendiente is None
+
+
 def test_pagina_del_chat():
     cliente = TestClient(app)
     pagina = cliente.get("/chat")
@@ -103,5 +118,6 @@ def test_pagina_del_chat():
     texto = pagina.text.lower()
     assert "no propone operaciones" in texto
     assert "sí o el no aparece después" in texto
+    assert "12 horas" in texto
     assert 'id="btn-si"' in pagina.text
     assert 'id="btn-no"' in pagina.text

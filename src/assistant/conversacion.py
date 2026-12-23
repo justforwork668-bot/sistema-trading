@@ -11,7 +11,7 @@ import json
 import re
 import threading
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from assistant.explicar import contexto_simbolo, decision_sin_propuesta
@@ -19,6 +19,9 @@ from assistant.vigilancia import Vigilancia
 
 SI = {"si", "sí", "s"}
 NO = {"no", "n"}
+# Jhon pidió un plazo de 12 horas para responder SÍ o NO.
+PLAZO_HORAS = 12
+FORMATO_HORA = "%Y-%m-%dT%H:%M:%SZ"
 
 
 def _plano(texto: str) -> str:
@@ -49,17 +52,36 @@ class Conversacion:
         pregunta = (pregunta or "").strip()
         if not pregunta:
             raise ValueError("Escribe una pregunta.")
+        caducada = self._caducar_si_toca()
         respuesta_corta = _solo_respuesta(pregunta)
         if respuesta_corta:
+            if caducada:
+                return self._salida(
+                    "La pregunta caducó. Pasaron 12 horas sin respuesta. "
+                    "Ese SÍ o ese NO ya no cuenta. No se envió ninguna orden. "
+                    "Pide otro análisis si quieres un contexto nuevo.",
+                    pide=False,
+                    decision="caducada",
+                )
             return self._cerrar(respuesta_corta)
 
         mencionados = self._simbolos_en(pregunta)
         plano = _plano(pregunta)
         if self._pide_prioridad(plano):
-            return self._prioridad(mencionados, simbolo)
-        if self._pide_lista(plano) and not self._pide_analisis(plano) and not mencionados:
-            return self._lista()
-        return self._analizar(pregunta, mencionados, simbolo, incluir_lista=self._pide_lista(plano))
+            salida = self._prioridad(mencionados, simbolo)
+        elif self._pide_lista(plano) and not self._pide_analisis(plano) and not mencionados:
+            salida = self._lista()
+        else:
+            salida = self._analizar(
+                pregunta, mencionados, simbolo, incluir_lista=self._pide_lista(plano)
+            )
+        if caducada:
+            salida["respuesta"] = (
+                "La pregunta anterior caducó. Pasaron 12 horas sin respuesta.\n"
+                + salida["respuesta"]
+            )
+            salida["decision"] = "caducada"
+        return salida
 
     def _simbolos_en(self, pregunta: str) -> list[str]:
         conocidos = self.vigilancia.conocidos()
@@ -166,18 +188,27 @@ class Conversacion:
             "SÍ deja anotado que aceptas esta lectura y la acción de no operar. "
             "NO deja anotado que no la aceptas. "
             "Ninguna de las dos respuestas envía una orden. "
-            "Los minutos de caducidad siguen sin definir, "
-            "así que esta pregunta no caduca por un plazo inventado."
+            "Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca."
         )
         texto = "\n".join(partes)
+        ahora = datetime.now(timezone.utc)
+        caduca = ahora + timedelta(hours=PLAZO_HORAS)
         with self._lock:
             self.pendiente = {
                 "simbolos": pedidos,
                 "prioridad": prioridad,
                 "pregunta": pregunta,
-                "creada": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "creada": ahora.strftime(FORMATO_HORA),
+                "caduca": caduca.strftime(FORMATO_HORA),
             }
-        return self._salida(texto, pide=True, simbolo=pedidos[0], simbolos=pedidos)
+        return self._salida(
+            texto,
+            pide=True,
+            simbolo=pedidos[0],
+            simbolos=pedidos,
+            caduca=caduca.strftime(FORMATO_HORA),
+            caduca_en_segundos=PLAZO_HORAS * 3600,
+        )
 
     def _cerrar(self, respuesta: str) -> dict:
         with self._lock:
@@ -191,7 +222,7 @@ class Conversacion:
                 pide=False,
             )
         registro = {
-            "hora_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "hora_utc": datetime.now(timezone.utc).strftime(FORMATO_HORA),
             "respuesta": respuesta,
             "simbolos": pendiente["simbolos"],
             "prioridad": pendiente["prioridad"],
@@ -214,6 +245,29 @@ class Conversacion:
             )
         return self._salida(texto, pide=False, simbolo=pendiente["simbolos"][0], decision=respuesta)
 
+    def _caducar_si_toca(self) -> bool:
+        with self._lock:
+            pendiente = self.pendiente
+            if not pendiente:
+                return False
+            caduca = datetime.strptime(pendiente["caduca"], FORMATO_HORA).replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) < caduca:
+                return False
+            self.pendiente = None
+        registro = {
+            "hora_utc": datetime.now(timezone.utc).strftime(FORMATO_HORA),
+            "respuesta": "caducada",
+            "simbolos": pendiente["simbolos"],
+            "prioridad": pendiente["prioridad"],
+            "pregunta": pendiente["pregunta"],
+            "propuesta": None,
+            "orden_enviada": False,
+        }
+        self.diario.parent.mkdir(parents=True, exist_ok=True)
+        with self.diario.open("a", encoding="utf-8") as archivo:
+            archivo.write(json.dumps(registro, ensure_ascii=False) + "\n")
+        return True
+
     def _salida(
         self,
         texto: str,
@@ -221,6 +275,8 @@ class Conversacion:
         simbolo: str | None = None,
         simbolos: list[str] | None = None,
         decision: str | None = None,
+        caduca: str | None = None,
+        caduca_en_segundos: int | None = None,
     ) -> dict:
         vigilancia = self.vigilancia.resumen()
         return {
@@ -230,6 +286,9 @@ class Conversacion:
             "respuesta": texto,
             "pide_confirmacion": pide,
             "decision": decision,
+            "caduca": caduca,
+            "caduca_en_segundos": caduca_en_segundos,
+            "plazo_horas": PLAZO_HORAS,
             "propuesta": None,
             "ordenes": False,
             "vigilancia": vigilancia,

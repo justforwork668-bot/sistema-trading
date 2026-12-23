@@ -173,7 +173,7 @@ La respuesta va en este orden:
 2. Qué se puede decidir con las reglas aprobadas. Si faltan definiciones, la acción es no operar.
 3. Después de ese contexto, pregunta SÍ o NO.
 
-Un SÍ o un NO queda anotado. No envía ninguna orden. Los minutos de caducidad siguen sin definir, así que la pregunta no caduca por un plazo inventado. No propone una operación.
+Un SÍ o un NO queda anotado. No envía ninguna orden. Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca y un SÍ o un NO tardío ya no cuenta. No propone una operación.
 
 El mismo chat puede contestar en Telegram. En el archivo `.env` del proyecto, que no se sube al repositorio, pon:
 
@@ -215,6 +215,6 @@ Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ah
 - No calcula entradas.
 - No propone operaciones con las reglas aprobadas. Faltan datos que siguen en `null`, y el chat no decide entradas.
 - Un SÍ no abre una operación. Solo queda anotado.
-- La caducidad en X minutos sigue sin un número, porque ese número no se ha definido.
+- La pregunta SÍ o NO caduca a las 12 horas, como pidió Jhon.
 - El Fibonacci del gráfico no dice cuándo entrar.
 - El day trading usa diario, 1 hora y 5 minutos. El gráfico muestra esas velas, junto con 30m, 15m y 1m, y marca hechos del precio. No dice cuándo entrar.

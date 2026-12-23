@@ -43,3 +43,4 @@ def test_estado_dice_que_no_hay_ordenes():
     assert datos["fase"] == 5
     assert datos["estrategia"]["estado"] == "aprobada"
     assert datos["estrategia"]["propuestas_de_trade"] is False
+    assert datos["plazo_confirmacion_horas"] == 12
