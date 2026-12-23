@@ -8,19 +8,30 @@ from __future__ import annotations
 from analysis.niveles import analizar
 
 
+def _precio(valor: float) -> str:
+    if abs(valor) >= 50:
+        return f"{valor:.3f}"
+    return f"{valor:.5f}"
+
+
 def _ultima(velas: list[dict]) -> str:
     if not velas:
         return "No hay velas guardadas."
     vela = velas[-1]
     return (
         f"última vela {vela['time_utc']}, "
-        f"cierre {vela['close']}, máximo {vela['high']}, mínimo {vela['low']}"
+        f"cierre {_precio(vela['close'])}, "
+        f"máximo {_precio(vela['high'])}, "
+        f"mínimo {_precio(vela['low'])}"
     )
 
 
 def _fibo(fibo: dict | None) -> str:
     if not fibo:
-        return "En esta temporalidad no se traza el Fibonacci. El Fibonacci de la estrategia es de 1 hora."
+        return (
+            "En 1 hora no hay un máximo y un mínimo recientes para trazar el Fibonacci. "
+            "No se inventó el trazo."
+        )
     sentido = (
         "del máximo al mínimo"
         if fibo["sentido"] == "maximo_a_minimo"
@@ -29,44 +40,110 @@ def _fibo(fibo: dict | None) -> str:
     niveles = fibo["niveles"]
     return (
         f"Fibonacci de 1 hora, en la mecha, {sentido}. "
-        f"Máximo {fibo['maximo']} ({fibo['maximo_time_utc']}). "
-        f"Mínimo {fibo['minimo']} ({fibo['minimo_time_utc']}). "
-        f"1/3 en {niveles['1/3']:.3f}, 1/2 en {niveles['1/2']:.3f}, "
-        f"0,618 en {niveles['0.618']:.3f}, 2/3 en {niveles['2/3']:.3f}."
+        f"Máximo {_precio(fibo['maximo'])} ({fibo['maximo_time_utc']}). "
+        f"Mínimo {_precio(fibo['minimo'])} ({fibo['minimo_time_utc']}). "
+        f"1/3 en {_precio(niveles['1/3'])}, 1/2 en {_precio(niveles['1/2'])}, "
+        f"0,618 en {_precio(niveles['0.618'])}, 2/3 en {_precio(niveles['2/3'])}. "
+        "Este trazo describe el retroceso. No dice si el precio tiene que tocar, "
+        "cerrar o quedarse en la zona."
     )
 
 
-def explicar(pregunta: str, simbolo: str, disco, conocimiento) -> dict:
-    simbolo = simbolo.upper()
-    reglas = conocimiento.resumen()
-    partes = [
-        f"Símbolo {simbolo}. Esto explica el gráfico y las reglas aprobadas.",
-        "No propone una operación y no envía ninguna orden.",
-    ]
+def _ultimo_swing(analisis: dict, tipo: str) -> dict | None:
+    del_tipo = [swing for swing in analisis["swings"] if swing["tipo"] == tipo]
+    return del_tipo[-1] if del_tipo else None
 
-    lecturas = {}
+
+def _hechos(nombre: str, analisis: dict, velas: list[dict]) -> list[str]:
+    cierre = velas[-1]["close"]
+    recientes = {vela["time_utc"] for vela in velas[-20:]}
+    lineas = []
+    alto = _ultimo_swing(analisis, "maximo")
+    bajo = _ultimo_swing(analisis, "minimo")
+    if alto:
+        lineas.append(
+            f"{nombre}: último swing máximo {_precio(alto['precio'])} en {alto['time_utc']}."
+        )
+    if bajo:
+        lineas.append(
+            f"{nombre}: último swing mínimo {_precio(bajo['precio'])} en {bajo['time_utc']}."
+        )
+    if analisis["rupturas"]:
+        ruptura = analisis["rupturas"][-1]
+        lado = "máximo" if ruptura["tipo"] == "maximo" else "mínimo"
+        lineas.append(
+            f"{nombre}: última ruptura de swing {lado} "
+            f"{_precio(ruptura['precio'])}, cierre {_precio(ruptura['cierre'])} "
+            f"en {ruptura['time_utc']}."
+        )
+    else:
+        lineas.append(f"{nombre}: no hay una ruptura de swing guardada.")
+    rango = analisis["rango"]
+    if rango:
+        lineas.append(
+            f"{nombre}: rango aún no roto entre {_precio(rango['minimo'])} "
+            f"y {_precio(rango['maximo'])}."
+        )
+    else:
+        lineas.append(f"{nombre}: no hay un rango de swings sin romper.")
+    atr = analisis["atr"]
+    cercanos = []
+    if atr:
+        cercanos = [
+            igual
+            for igual in analisis["iguales"]
+            if igual["hasta"] in recientes and abs(igual["precio"] - cierre) <= atr * 2
+        ]
+    if cercanos:
+        igual = cercanos[-1]
+        lado = "máximos" if igual["tipo"] == "maximo" else "mínimos"
+        lineas.append(
+            f"{nombre}: {lado} iguales cerca de {_precio(igual['precio'])}. "
+            "Es una lectura del precio, no el libro de órdenes."
+        )
+    picos_recientes = [
+        pico for pico in analisis["picos_volumen"] if pico["time_utc"] in recientes
+    ]
+    if picos_recientes:
+        pico = picos_recientes[-1]
+        lineas.append(
+            f"{nombre}: último pico de volumen de Dukascopy en {pico['time_utc']}. "
+            "No es volumen de ticks de MetaTrader y no mueve ningún stop."
+        )
+    return lineas
+
+
+def contexto_simbolo(simbolo: str, disco) -> list[str]:
+    """Cuenta lo que se ve en diario, 1 hora y 5 minutos. No decide una entrada."""
+    simbolo = simbolo.upper()
+    partes = [f"Contexto de {simbolo}."]
     for temporalidad, nombre in (("1D", "diario"), ("1H", "1 hora"), ("5m", "5 minutos")):
         velas = disco.leer_velas(simbolo, temporalidad)
         analisis = analizar(velas, incluir_fibonacci=(temporalidad == "1H"))
-        lecturas[temporalidad] = (nombre, velas, analisis)
         if not velas:
             partes.append(f"{nombre}: no hay velas guardadas. No se inventaron.")
             continue
-        partes.append(
-            f"{nombre}: {len(velas)} velas, {_ultima(velas)}. "
-            f"Swings {len(analisis['swings'])}, rupturas {len(analisis['rupturas'])}."
-        )
+        partes.append(f"{nombre}: {len(velas)} velas, {_ultima(velas)}.")
+        partes.extend(_hechos(nombre, analisis, velas))
         if analisis["atr"] is not None:
-            partes.append(f"{nombre}: ATR {analisis['atr']:.5f}. El ATR no es una señal.")
+            partes.append(
+                f"{nombre}: ATR {_precio(analisis['atr'])}. El ATR no es una señal."
+            )
         if temporalidad == "1H":
             partes.append(_fibo(analisis["fibonacci"]))
+    return partes
 
+
+def decision_sin_propuesta(reglas: dict) -> list[str]:
+    """Dice qué se puede decidir ahora. No inventa una compra ni una venta."""
     nulos = reglas["nulos"]
-    partes.append(
+    return [
+        "Qué se puede decidir con las reglas aprobadas:",
         "La estrategia está aprobada, versión "
-        f"{reglas['version_aprobada']}. Estilo day trading: diario, 1 hora y 5 minutos."
-    )
-    partes.append(
+        f"{reglas['version_aprobada']}. Estilo day trading: diario, 1 hora y 5 minutos.",
+        "No se puede elegir una compra ni una venta. "
+        "Faltan definiciones para la dirección del diario, "
+        "el cambio de estructura de 1 hora y la entrada de 5 minutos.",
         "Siguen sin definir, y no se rellenan: "
         "cómo se reconoce soporte o resistencia en el diario; "
         "qué es desacelerar o romper sin confirmar; "
@@ -74,29 +151,17 @@ def explicar(pregunta: str, simbolo: str, disco, conocimiento) -> dict:
         "si la media de 50 es simple o exponencial; "
         "si el precio tiene que tocar, cerrar o quedarse en el retroceso; "
         "qué ruptura, cierre y confirmación pide la entrada de 5 minutos; "
-        "el riesgo por operación; símbolos, horario y noticias."
-    )
-    partes.append(f"Hay {len(nulos)} campos en null.")
+        "el riesgo por operación; símbolos, horario y noticias.",
+        f"Hay {len(nulos)} campos en null.",
+        "La acción que sí se puede tomar ahora: no operar, "
+        "seguir vigilando la lista y mirar primero el símbolo que pediste. "
+        "Esto no es una propuesta de trade.",
+    ]
 
-    texto = pregunta.lower()
-    if "trade" in texto or "oper" in texto or "por qué no" in texto or "porque no" in texto:
-        partes.append(
-            "No se puede decir que haya una operación. "
-            "Faltan definiciones necesarias para la dirección del diario, "
-            "la estructura de 1 hora y la entrada de 5 minutos. "
-            "El Fibonacci se puede describir, pero no está definido si el precio "
-            "tiene que tocar, cerrar o quedarse en la zona. "
-            "Por eso la respuesta es que no hay propuesta."
-        )
-    else:
-        partes.append(
-            "Si preguntas por qué no hay operación, la respuesta es la misma: "
-            "faltan definiciones y el sistema no propone trades."
-        )
 
-    return {
-        "simbolo": simbolo,
-        "respuesta": "\n".join(partes),
-        "propuesta": None,
-        "ordenes": False,
-    }
+def explicar(pregunta: str, simbolo: str, disco, conocimiento) -> dict:
+    """Explica un símbolo. La conversación completa vive en conversacion.py."""
+    from assistant.conversacion import Conversacion
+
+    charla = Conversacion(disco, conocimiento)
+    return charla.responder(pregunta, simbolo)

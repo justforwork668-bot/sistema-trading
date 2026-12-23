@@ -1,6 +1,7 @@
 """Aplicación local.
 
 Muestra velas, dibuja hechos del gráfico y carga la estrategia ya aprobada.
+El chat vigila la lista, da el contexto y solo después pregunta SÍ o NO.
 No envía órdenes, no habla con un broker y no propone compras ni ventas.
 """
 
@@ -16,8 +17,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from analysis.niveles import analizar
-from assistant.explicar import explicar
+from assistant.conversacion import Conversacion
 from assistant.telegram import ChatTelegram
+from assistant.vigilancia import Vigilancia
 from market_data.actualizar import Actualizador
 from market_data.store import TEMPORALIDADES, AlmacenVelas
 from strategy_kb.base import BaseConocimiento
@@ -43,11 +45,19 @@ def _cargar_entorno() -> None:
 _cargar_entorno()
 
 
-def _respuesta_chat(pregunta: str, simbolo: str = "XAUUSD") -> str:
-    return explicar(pregunta, simbolo, almacen(), CONOCIMIENTO)["respuesta"]
+def almacen() -> AlmacenVelas:
+    return AlmacenVelas(DATOS)
 
 
-TELEGRAM = ChatTelegram(lambda texto: _respuesta_chat(texto, "XAUUSD"))
+VIGILANCIA = Vigilancia(almacen(), al_priorizar=ACTUALIZADOR.pedir_prioridad)
+CHARLA = Conversacion(almacen(), CONOCIMIENTO, VIGILANCIA)
+
+
+def _respuesta_chat(pregunta: str, simbolo: str | None = None) -> str:
+    return CHARLA.responder(pregunta, simbolo)["respuesta"]
+
+
+TELEGRAM = ChatTelegram(_respuesta_chat)
 
 
 @asynccontextmanager
@@ -55,24 +65,23 @@ async def ciclo(app: FastAPI):
     # Las pruebas apagan la red con ACTUALIZAR=0. En el uso normal se actualiza solo.
     if os.environ.get("ACTUALIZAR", "1") != "0":
         ACTUALIZADOR.arrancar()
+    if os.environ.get("VIGILAR", "1") != "0":
+        VIGILANCIA.arrancar()
     if os.environ.get("TELEGRAM", "1") != "0":
         TELEGRAM.arrancar()
     yield
     TELEGRAM.parar()
+    VIGILANCIA.parar()
     ACTUALIZADOR.parar()
 
 
 app = FastAPI(
-    title="Sistema de trading — Fase 4",
+    title="Sistema de trading — Fase 5",
     docs_url=None,
     redoc_url=None,
     lifespan=ciclo,
 )
 app.mount("/static", StaticFiles(directory=ESTATICOS), name="static")
-
-
-def almacen() -> AlmacenVelas:
-    return AlmacenVelas(DATOS)
 
 
 @app.get("/")
@@ -98,8 +107,9 @@ def estado():
     if informe_ruta.exists():
         informe = json.loads(informe_ruta.read_text(encoding="utf-8"))
     return {
-        "fase": 4,
+        "fase": 5,
         "telegram": TELEGRAM.estado,
+        "vigilancia": VIGILANCIA.resumen(),
         "estrategia": {
             "version_aprobada": 1,
             "estado": "aprobada",
@@ -108,6 +118,7 @@ def estado():
         "ordenes": False,
         "senales": False,
         "broker": False,
+        "plazo_confirmacion_horas": 12,
         "zona_horaria": "UTC",
         "precio_grafico": "bid",
         "almacen": disco.resumen(),
@@ -125,6 +136,12 @@ def estado():
 @app.get("/api/simbolos")
 def simbolos():
     return almacen().listar_simbolos()
+
+
+@app.get("/api/vigilancia")
+def vigilancia():
+    """Dice qué lista se está mirando. No propone operaciones."""
+    return VIGILANCIA.resumen()
 
 
 @app.get("/api/actualizacion")
@@ -192,13 +209,16 @@ def analisis(
 
 @app.post("/api/chat")
 async def chat(request: Request):
-    """Explica el gráfico y las reglas. No propone operaciones."""
+    """Da el contexto del gráfico. El SÍ o el NO llega después. No envía órdenes."""
     datos = await request.json()
     pregunta = str(datos.get("pregunta") or "").strip()
-    simbolo = str(datos.get("simbolo") or "XAUUSD")
+    simbolo = str(datos.get("simbolo") or "").strip() or None
     if not pregunta:
         raise HTTPException(status_code=400, detail="Escribe una pregunta.")
-    return explicar(pregunta, simbolo, almacen(), CONOCIMIENTO)
+    try:
+        return CHARLA.responder(pregunta, simbolo)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/estrategia")

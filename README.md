@@ -1,4 +1,4 @@
-# Sistema de trading — Fase 4
+# Sistema de trading — Fase 5
 
 Este programa guarda velas, las pone al día, dibuja hechos del gráfico y carga la estrategia que Jhon Pareja ya aprobó el 22 de diciembre de 2026.
 
@@ -11,7 +11,7 @@ No hay conexión con un broker. No se envían órdenes. No hay botones de compra
 - Abre un gráfico en el navegador, en esta dirección: [http://127.0.0.1:8000](http://127.0.0.1:8000)
 - Deja elegir un símbolo de la lista de **oro** o de la lista de **divisas**, y una temporalidad.
 - Carga la estrategia aprobada. En el gráfico, el enlace **Ver la estrategia aprobada** abre esa ficha.
-- Abre un chat que explica el gráfico y las reglas. El enlace **Abrir el chat** está en el gráfico.
+- Abre un chat que vigila la lista, da el contexto del gráfico y solo después pregunta SÍ o NO. El enlace **Abrir el chat** está en el gráfico.
 
 Si cierras el programa y lo vuelves a abrir, las velas siguen ahí porque ya estaban guardadas. Al abrir, el programa pide a Dukascopy las velas nuevas y sigue comprobando mientras está abierto. Así no se queda con el histórico antiguo.
 
@@ -163,9 +163,17 @@ En el YAML, la lista de «cuándo no operar» quedó dentro de `situaciones`, pa
 
 ## Chat
 
-En el gráfico, pulsa **Abrir el chat**. Puedes preguntar, por ejemplo: «¿Por qué no ves trade en XAUUSD ahora?»
+En el gráfico, pulsa **Abrir el chat**. El chat está pendiente de todos los símbolos de la lista. Puedes darle prioridad desde el chat, por ejemplo: «prioridad EURUSD». Esa orden solo cambia qué se mira primero. No es una orden al broker.
 
-El chat dice qué hay en el diario, en 1 hora y en 5 minutos, y qué reglas siguen en `null`. No propone una operación y no envía órdenes.
+Para el contexto, pide el análisis, por ejemplo: «Analiza XAUUSD» o «Analiza XAUUSD y EURUSD».
+
+La respuesta va en este orden:
+
+1. Qué se ve en el diario, en 1 hora y en 5 minutos del símbolo pedido.
+2. Qué se puede decidir con las reglas aprobadas. Si faltan definiciones, la acción es no operar.
+3. Después de ese contexto, pregunta SÍ o NO.
+
+Un SÍ o un NO queda anotado. No envía ninguna orden. Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca y un SÍ o un NO tardío ya no cuenta. No propone una operación.
 
 El mismo chat puede contestar en Telegram. En el archivo `.env` del proyecto, que no se sube al repositorio, pon:
 
@@ -197,7 +205,7 @@ Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ah
 - `docs/estrategia/`: el PDF y el documento de la estrategia aprobada.
 - `docs/reglas-aprobadas/`: la versión 1, ya aprobada.
 - `src/strategy_kb/`: carga esas reglas y guarda los documentos que se suban.
-- `src/assistant/`: el chat del programa y el de Telegram. Solo explica.
+- `src/assistant/`: el chat del programa, la vigilancia de la lista y Telegram. Da el contexto y después pregunta SÍ o NO.
 
 ## Lo que esta fase no hace
 
@@ -206,5 +214,7 @@ Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ah
 - No manda avisos de trades.
 - No calcula entradas.
 - No propone operaciones con las reglas aprobadas. Faltan datos que siguen en `null`, y el chat no decide entradas.
+- Un SÍ no abre una operación. Solo queda anotado.
+- La pregunta SÍ o NO caduca a las 12 horas, como pidió Jhon.
 - El Fibonacci del gráfico no dice cuándo entrar.
 - El day trading usa diario, 1 hora y 5 minutos. El gráfico muestra esas velas, junto con 30m, 15m y 1m, y marca hechos del precio. No dice cuándo entrar.

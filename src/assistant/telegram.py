@@ -1,4 +1,4 @@
-"""Chat de Telegram. Solo explica. No propone operaciones y no envía órdenes.
+"""Chat de Telegram. Da el contexto y luego acepta SÍ o NO. No envía órdenes.
 
 El token y el chat permitido se leen del entorno. No se escriben en el código.
 Si faltan, el chat de Telegram no arranca. El chat del programa sigue funcionando.
