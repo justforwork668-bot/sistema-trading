@@ -181,8 +181,51 @@ def _picos_volumen(velas: list[dict]) -> list[dict]:
     return picos
 
 
-def analizar(velas: list[dict]) -> dict:
-    """Devuelve hechos del gráfico. No incluye compras, ventas ni Fibonacci."""
+def _fibonacci(swings: list[dict]) -> dict | None:
+    """Traza el Fibonacci con el máximo y el mínimo más recientes, en la mecha.
+
+    Si el mínimo es posterior al máximo, el trazo va del máximo al mínimo.
+    Si el máximo es posterior al mínimo, el trazo va del mínimo al máximo.
+    Los niveles 1/3, 1/2, 2/3 y 0,618 se miden desde el final del impulso.
+    Esto dibuja el retroceso. No dice cuándo operar.
+    """
+    maximos = [swing for swing in swings if swing["tipo"] == "maximo"]
+    minimos = [swing for swing in swings if swing["tipo"] == "minimo"]
+    if not maximos or not minimos:
+        return None
+    alto = maximos[-1]
+    bajo = minimos[-1]
+    if alto["precio"] <= bajo["precio"] or alto["indice"] == bajo["indice"]:
+        return None
+    rango = alto["precio"] - bajo["precio"]
+    if bajo["indice"] > alto["indice"]:
+        sentido = "maximo_a_minimo"
+        origen = bajo["precio"]
+        signo = 1
+    else:
+        sentido = "minimo_a_maximo"
+        origen = alto["precio"]
+        signo = -1
+    niveles = {
+        "1/3": origen + signo * rango / 3,
+        "1/2": origen + signo * rango / 2,
+        "0.618": origen + signo * rango * 0.618,
+        "2/3": origen + signo * rango * 2 / 3,
+    }
+    return {
+        "temporalidad": "1H",
+        "sentido": sentido,
+        "maximo": alto["precio"],
+        "minimo": bajo["precio"],
+        "maximo_time_utc": alto["time_utc"],
+        "minimo_time_utc": bajo["time_utc"],
+        "mecha": True,
+        "niveles": niveles,
+    }
+
+
+def analizar(velas: list[dict], incluir_fibonacci: bool = False) -> dict:
+    """Devuelve hechos del gráfico. El Fibonacci solo se calcula en 1 hora."""
     swings = _swings(velas)
     rupturas = _rupturas(velas, swings)
     atr = _atr(velas)
@@ -193,7 +236,7 @@ def analizar(velas: list[dict]) -> dict:
             "Una ruptura es el primer cierre más allá de ese swing. "
             "El volumen es el de Dukascopy, no el volumen de ticks de MetaTrader."
         ),
-        "fibonacci": None,
+        "fibonacci": _fibonacci(swings) if incluir_fibonacci else None,
         "atr": atr,
         "swings": [
             {clave: swing[clave] for clave in ("tipo", "time_utc", "precio")}

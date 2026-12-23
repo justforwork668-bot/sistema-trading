@@ -21,7 +21,8 @@ def test_carga_la_version_ya_aprobada():
     assert resumen["fibonacci"]["temporalidad"] == "1h"
     assert resumen["fibonacci"]["anclas"] == "maximo_y_minimo_mas_recientes"
     assert resumen["fibonacci"]["mecha_o_cuerpo"] == "mecha"
-    assert resumen["fibonacci"]["sentido_del_trazo"] is None
+    assert resumen["fibonacci"]["sentido_del_trazo"]["si_es_venta"] == "del_maximo_al_minimo"
+    assert resumen["fibonacci"]["sentido_del_trazo"]["si_es_compra"] == "del_minimo_al_maximo"
     assert resumen["fibonacci"]["ventana_velas"] is None
     assert resumen["reglas"]["riesgo"]["riesgo_porcentaje_cuenta"] is None
     assert resumen["reglas"]["day_trading"]["direccion"]["definicion_soporte_resistencia"] is None

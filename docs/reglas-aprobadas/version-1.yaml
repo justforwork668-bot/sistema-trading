@@ -58,6 +58,10 @@ day_trading:
     estilo_indicado_por_jhon: day_trading
     temporalidad_del_trazo_en_day_trading: 1h
     mecha_o_cuerpo: mecha
+    sentido_del_trazo:
+      si_es_venta: del_maximo_al_minimo
+      si_es_compra: del_minimo_al_maximo
+      aclaracion_de_jhon: "2026-12-23"
     ventana_velas: null
     niveles_espera:
       - "1/3"

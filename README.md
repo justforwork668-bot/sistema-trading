@@ -2,7 +2,7 @@
 
 Este programa guarda velas, las pone al día, dibuja hechos del gráfico y carga la estrategia que Jhon Pareja ya aprobó el 22 de diciembre de 2026.
 
-No hay conexión con un broker. No se envían órdenes. No hay botones de comprar o vender. No hay señales. No propone operaciones. No dibuja Fibonacci: el sentido del trazo en compra y en venta sigue sin definir.
+No hay conexión con un broker. No se envían órdenes. No hay botones de comprar o vender. No hay señales. No propone operaciones. En 1 hora dibuja el Fibonacci con el máximo y el mínimo más recientes, en la mecha. Si el mínimo es posterior, el trazo va del máximo al mínimo. Si el máximo es posterior, va del mínimo al máximo.
 
 ## Qué hace esta fase
 
@@ -128,7 +128,7 @@ Esta lectura sirve para contrastar el gráfico con TradingView. No es una regla 
 - El ATR de 14 describe cuánto se mueve el precio. No es una señal.
 - Un pico de volumen es una vela cuyo volumen de Dukascopy es al menos el doble de la mediana de las 20 velas anteriores. No es volumen de ticks de MetaTrader. Un pico no mueve ningún stop.
 
-No se dibuja Fibonacci. Jhon dijo que el máximo y el mínimo son los más recientes y se toman en la mecha, pero todavía no está definido el sentido del trazo en compra y en venta. Esta fase no inventa ese trazado.
+El Fibonacci se dibuja solo en 1 hora. Usa el swing máximo y el swing mínimo más recientes, en la mecha. Si el mínimo es posterior al máximo, el trazo va del máximo al mínimo. Si el máximo es posterior, va del mínimo al máximo. Los niveles 1/3, 1/2, 0,618 y 2/3 se miden desde el final de ese tramo. Esto no dice cuándo entrar.
 
 Si un nivel no coincide con lo que ves en TradingView, hay que anotarlo. Los precios de Dukascopy pueden no ser los mismos.
 
@@ -153,7 +153,7 @@ Quedó así, y no se ha añadido nada más:
 - El estilo es day trading: diario, 1 hora y 5 minutos.
 - El Fibonacci se traza en 1 hora.
 - El máximo y el mínimo son los más recientes, medidos en la mecha.
-- El sentido exacto del trazo en compra y en venta sigue en `null`.
+- Si es una venta, el trazo va del máximo al mínimo. Si es una compra, del mínimo al máximo. Jhon lo aclaró el 23 de diciembre de 2026.
 - Cualquier otro punto que el PDF y Jhon no definieron sigue en `null`.
 
 En la ficha se puede guardar un PDF o un texto. Eso no cambia la versión aprobada y no crea reglas nuevas.
@@ -188,7 +188,6 @@ Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ah
 - No envía órdenes.
 - No manda avisos de trades.
 - No calcula entradas.
-- No dibuja Fibonacci.
 - No propone operaciones con las reglas aprobadas. Faltan datos que siguen en `null`, y esta fase no decide entradas.
-- No dibuja Fibonacci mientras el sentido del trazo siga sin definir.
+- El Fibonacci del gráfico no dice cuándo entrar.
 - El day trading usa diario, 1 hora y 5 minutos. El gráfico muestra esas velas, junto con 30m, 15m y 1m, y marca hechos del precio. No dice cuándo entrar.
