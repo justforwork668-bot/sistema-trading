@@ -224,8 +224,38 @@ def _fibonacci(swings: list[dict]) -> dict | None:
     }
 
 
-def analizar(velas: list[dict], incluir_fibonacci: bool = False) -> dict:
-    """Devuelve hechos del gráfico. El Fibonacci solo se calcula en 1 hora."""
+def _soporte_resistencia(swings: list[dict]) -> dict | None:
+    """Soporte y resistencia del diario, según Jhon el 23 de diciembre de 2026.
+
+    La resistencia es el máximo más actual. El soporte es el mínimo más actual.
+    Se leen en la mecha, con el mismo swing del gráfico: 2 velas a cada lado.
+    Esto nombra los niveles. No dice si el precio está desacelerando o rompiendo.
+    """
+    maximos = [swing for swing in swings if swing["tipo"] == "maximo"]
+    minimos = [swing for swing in swings if swing["tipo"] == "minimo"]
+    if not maximos or not minimos:
+        return None
+    alto = maximos[-1]
+    bajo = minimos[-1]
+    return {
+        "temporalidad": "1D",
+        "resistencia": alto["precio"],
+        "soporte": bajo["precio"],
+        "resistencia_time_utc": alto["time_utc"],
+        "soporte_time_utc": bajo["time_utc"],
+        "mecha": True,
+    }
+
+
+def analizar(
+    velas: list[dict],
+    incluir_fibonacci: bool = False,
+    incluir_soporte_resistencia: bool = False,
+) -> dict:
+    """Devuelve hechos del gráfico. El Fibonacci solo se calcula en 1 hora.
+
+    El soporte y la resistencia solo se nombran en el diario.
+    """
     swings = _swings(velas)
     rupturas = _rupturas(velas, swings)
     atr = _atr(velas)
@@ -237,6 +267,9 @@ def analizar(velas: list[dict], incluir_fibonacci: bool = False) -> dict:
             "El volumen es el de Dukascopy, no el volumen de ticks de MetaTrader."
         ),
         "fibonacci": _fibonacci(swings) if incluir_fibonacci else None,
+        "soporte_resistencia": (
+            _soporte_resistencia(swings) if incluir_soporte_resistencia else None
+        ),
         "atr": atr,
         "swings": [
             {clave: swing[clave] for clave in ("tipo", "time_utc", "precio")}

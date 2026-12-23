@@ -25,8 +25,11 @@ def test_carga_la_version_ya_aprobada():
     assert resumen["fibonacci"]["sentido_del_trazo"]["si_es_compra"] == "del_minimo_al_maximo"
     assert resumen["fibonacci"]["ventana_velas"] is None
     assert resumen["reglas"]["riesgo"]["riesgo_porcentaje_cuenta"] is None
-    assert resumen["reglas"]["day_trading"]["direccion"]["definicion_soporte_resistencia"] is None
-    assert "day_trading.direccion.definicion_soporte_resistencia" in resumen["nulos"]
+    definicion = resumen["reglas"]["day_trading"]["direccion"]["definicion_soporte_resistencia"]
+    assert definicion["resistencia"] == "maximo_mas_actual"
+    assert definicion["soporte"] == "minimo_mas_actual"
+    assert "day_trading.direccion.definicion_soporte_resistencia" not in resumen["nulos"]
+    assert resumen["reglas"]["day_trading"]["direccion"]["definicion_desacelerando"] is None
     assert resumen["propuestas_de_trade"] is False
     texto = str(resumen["reglas"]).lower()
     for prohibido in ("72 velas", "0.382", "segundo toque", "break even"):

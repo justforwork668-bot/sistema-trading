@@ -79,7 +79,7 @@ Cita: «El sistema para 2027 todavía está en pruebas, así que conviene probar
 
 Estos puntos no están definidos en el PDF. No se rellenan.
 
-1. Cómo se reconoce un soporte o una resistencia en el diario, y qué cuenta como «desacelerando» o «rompiendo sin confirmar».
+1. Qué cuenta como «desacelerando» o «rompiendo sin confirmar». El soporte y la resistencia del diario ya están definidos: Jhon dijo el 23 de diciembre de 2026 que la resistencia es el máximo más actual y el soporte es el mínimo más actual.
 2. Qué son las «próximas 2 o 3 velas» en la práctica de la entrada: si es solo dirección esperada o una ventana de validez.
 3. Cómo se reconoce el cambio de estructura en 1 hora, más allá del ejemplo de romper mínimos crecientes y la media móvil de 50. En una compra, el PDF solo dice que se aplica a la inversa, sin detallar el ejemplo invertido.
 4. Si la «media móvil de 50» de los pasos 2 y 4 es simple o exponencial. El take profit del 25% sí nombra la EMA de 50.
@@ -143,7 +143,12 @@ day_trading:
     temporalidad: diario
     ubicacion: soporte_o_resistencia
     lectura: desacelerando_o_rompiendo_sin_confirmar
-    definicion_soporte_resistencia: null
+    definicion_soporte_resistencia:
+      resistencia: maximo_mas_actual
+      soporte: minimo_mas_actual
+      temporalidad: diario
+      mecha: true
+      aclaracion_de_jhon: "2026-12-23"
     definicion_desacelerando: null
     definicion_rompiendo_sin_confirmar: null
     horizonte_declarado: proximas_2_o_3_velas

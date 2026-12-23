@@ -129,6 +129,8 @@ Esta lectura sirve para contrastar el gráfico con TradingView. No es una regla 
 - El ATR de 14 describe cuánto se mueve el precio. No es una señal.
 - Un pico de volumen es una vela cuyo volumen de Dukascopy es al menos el doble de la mediana de las 20 velas anteriores. No es volumen de ticks de MetaTrader. Un pico no mueve ningún stop.
 
+En el diario se marcan la resistencia y el soporte. La resistencia es el máximo más actual y el soporte es el mínimo más actual, en la mecha. El máximo y el mínimo son los swings más recientes, con 2 velas a cada lado.
+
 El Fibonacci se dibuja solo en 1 hora. Usa el swing máximo y el swing mínimo más recientes, en la mecha. Si el mínimo es posterior al máximo, el trazo va del máximo al mínimo. Si el máximo es posterior, va del mínimo al máximo. Los niveles 1/3, 1/2, 0,618 y 2/3 se miden desde el final de ese tramo. Esto no dice cuándo entrar.
 
 Si un nivel no coincide con lo que ves en TradingView, hay que anotarlo. Los precios de Dukascopy pueden no ser los mismos.
@@ -155,6 +157,7 @@ Quedó así, y no se ha añadido nada más:
 - El Fibonacci se traza en 1 hora.
 - El máximo y el mínimo son los más recientes, medidos en la mecha.
 - Si es una venta, el trazo va del máximo al mínimo. Si es una compra, del mínimo al máximo. Jhon lo aclaró el 23 de diciembre de 2026.
+- En el diario, la resistencia es el máximo más actual y el soporte es el mínimo más actual. Jhon lo dijo el 23 de diciembre de 2026.
 - Cualquier otro punto que el PDF y Jhon no definieron sigue en `null`.
 
 En la ficha se puede guardar un PDF o un texto. Eso no cambia la versión aprobada y no crea reglas nuevas.

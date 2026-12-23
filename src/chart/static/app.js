@@ -39,7 +39,7 @@ function pintarLinea(precio, color, titulo) {
       color: color,
       lineWidth: 1,
       lineStyle: 2,
-      axisLabelVisible: titulo.indexOf("rango") === 0 || titulo.indexOf("fibo") === 0 || titulo === "1/3" || titulo === "1/2" || titulo === "0,618" || titulo === "2/3",
+      axisLabelVisible: titulo.indexOf("rango") === 0 || titulo.indexOf("fibo") === 0 || titulo === "1/3" || titulo === "1/2" || titulo === "0,618" || titulo === "2/3" || titulo === "resistencia" || titulo === "soporte",
       title: titulo,
     })
   );
@@ -84,7 +84,7 @@ async function pintarAnalisis(simbolo) {
   }
   marcas.sort((a, b) => a.time - b.time);
   velas.setMarkers(marcas);
-  if (datos.rango) {
+  if (datos.rango && !datos.soporte_resistencia) {
     pintarLinea(datos.rango.maximo, "#d4a017", "rango máx");
     pintarLinea(datos.rango.minimo, "#6cb6ff", "rango mín");
   }
@@ -99,6 +99,13 @@ async function pintarAnalisis(simbolo) {
       par.tipo === "maximo" ? "#e0b15a" : "#8ec8ff",
       par.tipo === "maximo" ? "máx iguales" : "mín iguales"
     );
+  }
+  let textoNiveles = "";
+  if (datos.soporte_resistencia) {
+    const niveles = datos.soporte_resistencia;
+    pintarLinea(niveles.resistencia, "#f0d27a", "resistencia");
+    pintarLinea(niveles.soporte, "#9fd0ff", "soporte");
+    textoNiveles = "Resistencia: máximo más actual. Soporte: mínimo más actual. ";
   }
   let textoFibo = "Fibonacci solo en 1H.";
   if (datos.fibonacci) {
@@ -120,7 +127,7 @@ async function pintarAnalisis(simbolo) {
     datos.rupturas.length + " rupturas · " +
     datos.iguales.length + " iguales · " +
     datos.picos_volumen.length + " picos de volumen Dukascopy. " +
-    textoFibo + " Esto no es una entrada.";
+    textoNiveles + textoFibo + " Esto no es una entrada.";
 }
 
 function utcASegundos(texto) {
