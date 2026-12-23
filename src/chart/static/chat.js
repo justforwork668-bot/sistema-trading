@@ -5,7 +5,9 @@ const respuesta = document.getElementById("respuesta");
 const telegram = document.getElementById("telegram");
 const vigilancia = document.getElementById("vigilancia");
 const confirmacion = document.getElementById("confirmacion");
+const lotaje = document.getElementById("lotaje");
 let caducidad = null;
+let contexto = "";
 
 async function estadoChat() {
   const datos = await fetch("/api/estado").then((r) => r.json());
@@ -20,6 +22,7 @@ async function estadoChat() {
 async function preguntar(texto) {
   respuesta.textContent = "Leyendo el gráfico...";
   confirmacion.hidden = true;
+  lotaje.hidden = true;
   const cuerpo = {
     pregunta: texto,
     simbolo: document.getElementById("simbolo").value,
@@ -30,18 +33,30 @@ async function preguntar(texto) {
     body: JSON.stringify(cuerpo),
   });
   const datos = await http.json();
-  respuesta.textContent = http.ok ? datos.respuesta : (datos.detail || "No se pudo responder.");
+  if (!http.ok) {
+    respuesta.textContent = datos.detail || "No se pudo responder.";
+  } else if (datos.pide_lotaje) {
+    contexto = datos.respuesta;
+    respuesta.textContent = datos.respuesta;
+  } else if (datos.pide_confirmacion && contexto) {
+    respuesta.textContent = contexto + "\n\n" + datos.respuesta;
+  } else {
+    respuesta.textContent = datos.respuesta;
+    contexto = "";
+  }
   if (http.ok && datos.prioridad) {
     document.getElementById("simbolo").value = datos.simbolo || datos.prioridad;
   }
   confirmacion.hidden = !(http.ok && datos.pide_confirmacion);
+  lotaje.hidden = !(http.ok && datos.pide_lotaje);
   if (caducidad) {
     clearTimeout(caducidad);
     caducidad = null;
   }
-  if (http.ok && datos.pide_confirmacion && datos.caduca_en_segundos) {
+  if (http.ok && (datos.pide_confirmacion || datos.pide_lotaje) && datos.caduca_en_segundos) {
     caducidad = setTimeout(() => {
       confirmacion.hidden = true;
+      lotaje.hidden = true;
       respuesta.textContent =
         datos.respuesta +
         "\n\nLa pregunta caducó. Pasaron 12 horas sin respuesta. No se envió ninguna orden.";
@@ -53,6 +68,13 @@ async function preguntar(texto) {
 formulario.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   await preguntar(document.getElementById("texto").value);
+});
+
+lotaje.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const valor = document.getElementById("valor-lotaje").value;
+  document.getElementById("texto").value = valor;
+  await preguntar(valor);
 });
 
 document.getElementById("btn-si").addEventListener("click", async () => {

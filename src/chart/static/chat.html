@@ -14,7 +14,8 @@
       Puedes pedir que analice un símbolo, varios, o que cambie la prioridad.
       El chat vigila los activos de la lista.
       Primero cuenta qué está pasando en el gráfico y qué se puede decidir.
-      El SÍ o el NO aparece después de ese contexto. Tienes 12 horas para responder.
+      Después de ese contexto te pregunta el lotaje: cuánto quieres arriesgar en esa operación.
+      El SÍ o el NO aparece después del lotaje. Tienes 12 horas para responder.
       Este chat no propone operaciones y no envía órdenes.
       El mismo chat puede usarse en Telegram cuando el token y el chat permitido estén guardados en el ordenador.
     </p>
@@ -32,8 +33,15 @@
     </form>
     <p id="telegram" class="estado"></p>
     <pre id="respuesta" class="documento">La respuesta aparece aquí.</pre>
+    <form id="lotaje" class="confirmacion" hidden>
+      <label>
+        Lotaje
+        <input id="valor-lotaje" type="text" maxlength="12" placeholder="0,10" required>
+      </label>
+      <button type="submit">Anotar lotaje</button>
+    </form>
     <div id="confirmacion" class="confirmacion" hidden>
-      <p>Después del contexto, responde:</p>
+      <p>Después del contexto y del lotaje, responde:</p>
       <button type="button" id="btn-si">SÍ</button>
       <button type="button" id="btn-no">NO</button>
     </div>
