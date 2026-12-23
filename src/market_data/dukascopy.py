@@ -86,7 +86,7 @@ def _pedir(url: str, referer: str | None = None, intentos: int = 4) -> bytes:
             ultimo_error = RuntimeError(
                 f"curl codigo={codigo} exit={resultado.returncode} {resultado.stderr.strip()}"
             )
-            if codigo == "429":
+            if codigo in {"429", "503"}:
                 time.sleep(4 * (intento + 1))
         except ArchivoNoPublicado:
             raise
@@ -157,6 +157,15 @@ def leer_catalogo() -> list[Instrumento]:
     return salida
 
 
+def url_ticks(simbolo: str, momento: datetime) -> str:
+    """Archivo de ticks de una hora. El mes de Dukascopy empieza en 00."""
+    momento = momento.astimezone(timezone.utc)
+    return (
+        f"{DATAFEED}/{simbolo}/{momento.year:04d}/{momento.month - 1:02d}/"
+        f"{momento.day:02d}/{momento.hour:02d}h_ticks.bi5"
+    )
+
+
 def url_vela(simbolo: str, lado: str, temporalidad: str, momento: datetime) -> str:
     """Arma la dirección del archivo. El mes de Dukascopy empieza en 00."""
     lado = lado.upper()
@@ -216,25 +225,37 @@ def decodificar_bi5(contenido: bytes, factor: float, inicio: datetime) -> list[d
     return velas
 
 
-def descargar_archivo(url: str, destino: Path, solo_cache: bool = False) -> bytes | None:
+def descargar_archivo(
+    url: str,
+    destino: Path,
+    solo_cache: bool = False,
+    forzar: bool = False,
+    guardar_ausente: bool = True,
+) -> bytes | None:
     """Descarga un archivo, o lo lee de la caché local si ya estaba.
 
     Devuelve None si Dukascopy responde que ese archivo no existe (404).
     Con solo_cache no sale a la red: sirve para reutilizar un ASK ya bajado.
+    Con forzar se vuelve a pedir, porque el archivo del día o de la hora
+    en curso puede crecer. guardar_ausente=False no deja un 404 fijo:
+    ese archivo puede publicarse más tarde.
     """
-    if destino.exists():
+    if destino.exists() and not forzar:
         return destino.read_bytes()
     if solo_cache:
         return None
     marca_ausente = destino.with_suffix(destino.suffix + ".missing")
-    if marca_ausente.exists():
+    if marca_ausente.exists() and not forzar:
         return None
     try:
         contenido = _pedir(url)
     except ArchivoNoPublicado:
-        destino.parent.mkdir(parents=True, exist_ok=True)
-        marca_ausente.write_text("404", encoding="utf-8")
+        if guardar_ausente:
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            marca_ausente.write_text("404", encoding="utf-8")
         return None
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_bytes(contenido)
+    if marca_ausente.exists():
+        marca_ausente.unlink()
     return contenido

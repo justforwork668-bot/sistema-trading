@@ -1,7 +1,7 @@
 [project]
 name = "sistema-trading"
 version = "0.1.0"
-description = "Fase 1: velas históricas guardadas en local y un gráfico simple. Sin broker y sin órdenes."
+description = "Velas guardadas en local, gráfico simple y actualización al abrir. Sin broker y sin órdenes."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
