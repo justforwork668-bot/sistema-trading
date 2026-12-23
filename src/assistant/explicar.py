@@ -119,7 +119,11 @@ def contexto_simbolo(simbolo: str, disco) -> list[str]:
     partes = [f"Contexto de {simbolo}."]
     for temporalidad, nombre in (("1D", "diario"), ("1H", "1 hora"), ("5m", "5 minutos")):
         velas = disco.leer_velas(simbolo, temporalidad)
-        analisis = analizar(velas, incluir_fibonacci=(temporalidad == "1H"))
+        analisis = analizar(
+            velas,
+            incluir_fibonacci=(temporalidad == "1H"),
+            incluir_soporte_resistencia=(temporalidad == "1D"),
+        )
         if not velas:
             partes.append(f"{nombre}: no hay velas guardadas. No se inventaron.")
             continue
@@ -129,9 +133,26 @@ def contexto_simbolo(simbolo: str, disco) -> list[str]:
             partes.append(
                 f"{nombre}: ATR {_precio(analisis['atr'])}. El ATR no es una señal."
             )
+        if temporalidad == "1D":
+            partes.append(_soporte(analisis["soporte_resistencia"]))
         if temporalidad == "1H":
             partes.append(_fibo(analisis["fibonacci"]))
     return partes
+
+
+def _soporte(niveles: dict | None) -> str:
+    if not niveles:
+        return (
+            "En el diario no hay un máximo y un mínimo actuales para nombrar "
+            "la resistencia y el soporte. No se inventaron."
+        )
+    return (
+        f"Diario: resistencia en el máximo más actual, {_precio(niveles['resistencia'])} "
+        f"({niveles['resistencia_time_utc']}). "
+        f"Soporte en el mínimo más actual, {_precio(niveles['soporte'])} "
+        f"({niveles['soporte_time_utc']}). "
+        "Todavía no está definido qué es desacelerar o romper sin confirmar."
+    )
 
 
 def decision_sin_propuesta(reglas: dict) -> list[str]:
@@ -144,8 +165,8 @@ def decision_sin_propuesta(reglas: dict) -> list[str]:
         "No se puede elegir una compra ni una venta. "
         "Faltan definiciones para la dirección del diario, "
         "el cambio de estructura de 1 hora y la entrada de 5 minutos.",
+        "En el diario, la resistencia es el máximo más actual y el soporte es el mínimo más actual. "
         "Siguen sin definir, y no se rellenan: "
-        "cómo se reconoce soporte o resistencia en el diario; "
         "qué es desacelerar o romper sin confirmar; "
         "cómo se confirma el cambio de estructura en 1 hora; "
         "si la media de 50 es simple o exponencial; "

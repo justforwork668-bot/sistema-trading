@@ -38,7 +38,12 @@ day_trading:
     temporalidad: diario
     ubicacion: soporte_o_resistencia
     lectura: desacelerando_o_rompiendo_sin_confirmar
-    definicion_soporte_resistencia: null
+    definicion_soporte_resistencia:
+      resistencia: maximo_mas_actual
+      soporte: minimo_mas_actual
+      temporalidad: diario
+      mecha: true
+      aclaracion_de_jhon: "2026-12-23"
     definicion_desacelerando: null
     definicion_rompiendo_sin_confirmar: null
     horizonte_declarado: proximas_2_o_3_velas
