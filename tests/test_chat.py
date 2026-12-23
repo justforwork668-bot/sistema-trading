@@ -1,12 +1,17 @@
-"""El chat explica y no propone operaciones."""
+"""El chat da el contexto primero y solo después pregunta SÍ o NO."""
 
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import CHARLA, app
+
+
+def _cliente():
+    CHARLA.pendiente = None
+    return TestClient(app)
 
 
 def test_chat_explica_por_que_no_hay_trade():
-    cliente = TestClient(app)
+    cliente = _cliente()
     respuesta = cliente.post(
         "/api/chat",
         json={"pregunta": "¿Por qué no ves trade en XAUUSD ahora?", "simbolo": "XAUUSD"},
@@ -15,17 +20,88 @@ def test_chat_explica_por_que_no_hay_trade():
     datos = respuesta.json()
     assert datos["propuesta"] is None
     assert datos["ordenes"] is False
+    assert datos["pide_confirmacion"] is True
+    texto = datos["respuesta"]
+    bajo = texto.lower()
+    assert "null" in bajo
+    assert "diario" in bajo
+    assert "1 hora" in bajo
+    assert "5 minutos" in bajo
+    assert "fibonacci" in bajo
+    assert "no operar" in bajo
+    assert texto.index("Contexto de XAUUSD") < texto.index("responde SÍ o NO")
+    assert texto.index("Qué se puede decidir") < texto.index("responde SÍ o NO")
+    assert "4069" not in texto
+
+
+def test_prioridad_desde_el_chat():
+    cliente = _cliente()
+    respuesta = cliente.post("/api/chat", json={"pregunta": "prioridad EURUSD"})
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert datos["prioridad"] == "EURUSD"
+    assert datos["pide_confirmacion"] is False
+    assert "prioridad cambiada a eurusd" in datos["respuesta"].lower()
+    estado = cliente.get("/api/vigilancia").json()
+    assert estado["prioridad"] == "EURUSD"
+    assert estado["simbolos"] >= 1
+    cliente.post("/api/chat", json={"pregunta": "prioridad XAUUSD"})
+
+
+def test_lista_vigilada():
+    cliente = _cliente()
+    respuesta = cliente.post("/api/chat", json={"pregunta": "qué estás vigilando de la lista"})
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert datos["pide_confirmacion"] is False
     texto = datos["respuesta"].lower()
-    assert "no propone" in texto
-    assert "null" in texto
-    assert "diario" in texto
-    assert "1 hora" in texto
-    assert "5 minutos" in texto
-    assert "fibonacci" in texto
+    assert "símbolos de la lista" in texto or "simbolos de la lista" in texto
+    assert "prioridad" in texto
+
+
+def test_si_sin_contexto_no_confirma():
+    cliente = _cliente()
+    respuesta = cliente.post("/api/chat", json={"pregunta": "SÍ"})
+    datos = respuesta.json()
+    assert datos["pide_confirmacion"] is False
+    assert datos["ordenes"] is False
+    assert "todavía no hay un contexto pendiente" in datos["respuesta"].lower()
+
+
+def test_si_despues_del_contexto_no_envia_orden():
+    cliente = _cliente()
+    primera = cliente.post(
+        "/api/chat",
+        json={"pregunta": "Analiza XAUUSD y EURUSD", "simbolo": "XAUUSD"},
+    ).json()
+    assert primera["pide_confirmacion"] is True
+    assert "XAUUSD" in primera["simbolos"]
+    assert "EURUSD" in primera["simbolos"]
+    assert "Contexto de XAUUSD" in primera["respuesta"]
+    assert "Contexto de EURUSD" in primera["respuesta"]
+    segunda = cliente.post("/api/chat", json={"pregunta": "SÍ"}).json()
+    assert segunda["pide_confirmacion"] is False
+    assert segunda["ordenes"] is False
+    assert segunda["propuesta"] is None
+    assert segunda["decision"] == "si"
+    assert "no se envió ninguna orden" in segunda["respuesta"].lower()
+
+
+def test_no_despues_del_contexto():
+    cliente = _cliente()
+    cliente.post("/api/chat", json={"pregunta": "Analiza XAUUSD"})
+    datos = cliente.post("/api/chat", json={"pregunta": "NO"}).json()
+    assert datos["decision"] == "no"
+    assert datos["ordenes"] is False
+    assert "quedó anotado el no" in datos["respuesta"].lower()
 
 
 def test_pagina_del_chat():
     cliente = TestClient(app)
     pagina = cliente.get("/chat")
     assert pagina.status_code == 200
-    assert "no propone operaciones" in pagina.text.lower()
+    texto = pagina.text.lower()
+    assert "no propone operaciones" in texto
+    assert "sí o el no aparece después" in texto
+    assert 'id="btn-si"' in pagina.text
+    assert 'id="btn-no"' in pagina.text

@@ -1,1 +1,1 @@
-"""Asistente de la Fase 4. Explica el gráfico y las reglas. No propone operaciones."""
+"""Asistente del chat. Da el contexto del gráfico y después pregunta SÍ o NO. No envía órdenes."""

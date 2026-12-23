@@ -40,6 +40,6 @@ def test_estado_dice_que_no_hay_ordenes():
     assert datos["ordenes"] is False
     assert datos["senales"] is False
     assert datos["broker"] is False
-    assert datos["fase"] == 4
+    assert datos["fase"] == 5
     assert datos["estrategia"]["estado"] == "aprobada"
     assert datos["estrategia"]["propuestas_de_trade"] is False

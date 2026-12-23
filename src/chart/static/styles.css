@@ -88,6 +88,10 @@ a { color: var(--acento); }
   overflow: auto;
 }
 
+#respuesta.documento {
+  max-height: 16rem;
+}
+
 #subida, #pregunta {
   display: flex;
   flex-wrap: wrap;
@@ -105,3 +109,13 @@ a { color: var(--acento); }
 }
 
 #texto { min-width: 22rem; flex: 1; }
+
+.confirmacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.confirmacion[hidden] { display: none; }

@@ -11,24 +11,32 @@
     <p><a href="/">Volver al gráfico</a></p>
     <h1>Chat del gráfico</h1>
     <p class="aviso">
-      Pregunta qué se ve en el diario, en 1 hora y en 5 minutos, y qué dicen las reglas aprobadas.
-      Un punto en null se explica como no definido.
+      Puedes pedir que analice un símbolo, varios, o que cambie la prioridad.
+      El chat vigila los activos de la lista.
+      Primero cuenta qué está pasando en el gráfico y qué se puede decidir.
+      El SÍ o el NO aparece después de ese contexto.
       Este chat no propone operaciones y no envía órdenes.
       El mismo chat puede usarse en Telegram cuando el token y el chat permitido estén guardados en el ordenador.
     </p>
   </header>
 
   <section class="ficha">
+    <p id="vigilancia" class="estado">Leyendo la lista...</p>
     <label>
       Símbolo
       <input id="simbolo" value="XAUUSD" maxlength="12">
     </label>
     <form id="pregunta">
-      <input id="texto" type="text" maxlength="400" placeholder="¿Por qué no ves trade en XAUUSD ahora?" required>
+      <input id="texto" type="text" maxlength="400" placeholder="Analiza XAUUSD" required>
       <button type="submit">Preguntar</button>
     </form>
     <p id="telegram" class="estado"></p>
     <pre id="respuesta" class="documento">La respuesta aparece aquí.</pre>
+    <div id="confirmacion" class="confirmacion" hidden>
+      <p>Después del contexto, responde:</p>
+      <button type="button" id="btn-si">SÍ</button>
+      <button type="button" id="btn-no">NO</button>
+    </div>
   </section>
 
   <script src="/static/chat.js"></script>
