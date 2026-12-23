@@ -88,9 +88,20 @@ a { color: var(--acento); }
   overflow: auto;
 }
 
-#subida {
+#subida, #pregunta {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 12px 0;
 }
+
+#texto, #simbolo {
+  background: #0d121b;
+  color: var(--texto);
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 1rem;
+}
+
+#texto { min-width: 22rem; flex: 1; }

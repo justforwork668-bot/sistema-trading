@@ -1,4 +1,4 @@
-# Sistema de trading — Fase 3
+# Sistema de trading — Fase 4
 
 Este programa guarda velas, las pone al día, dibuja hechos del gráfico y carga la estrategia que Jhon Pareja ya aprobó el 22 de diciembre de 2026.
 
@@ -11,6 +11,7 @@ No hay conexión con un broker. No se envían órdenes. No hay botones de compra
 - Abre un gráfico en el navegador, en esta dirección: [http://127.0.0.1:8000](http://127.0.0.1:8000)
 - Deja elegir un símbolo de la lista de **oro** o de la lista de **divisas**, y una temporalidad.
 - Carga la estrategia aprobada. En el gráfico, el enlace **Ver la estrategia aprobada** abre esa ficha.
+- Abre un chat que explica el gráfico y las reglas. El enlace **Abrir el chat** está en el gráfico.
 
 Si cierras el programa y lo vuelves a abrir, las velas siguen ahí porque ya estaban guardadas. Al abrir, el programa pide a Dukascopy las velas nuevas y sigue comprobando mientras está abierto. Así no se queda con el histórico antiguo.
 
@@ -160,6 +161,21 @@ En la ficha se puede guardar un PDF o un texto. Eso no cambia la versión aproba
 
 En el YAML, la lista de «cuándo no operar» quedó dentro de `situaciones`, para que el archivo se pueda leer. Las cinco situaciones y el `null` de sus definiciones son los mismos del documento aprobado.
 
+## Chat
+
+En el gráfico, pulsa **Abrir el chat**. Puedes preguntar, por ejemplo: «¿Por qué no ves trade en XAUUSD ahora?»
+
+El chat dice qué hay en el diario, en 1 hora y en 5 minutos, y qué reglas siguen en `null`. No propone una operación y no envía órdenes.
+
+El mismo chat puede contestar en Telegram. En el archivo `.env` del proyecto, que no se sube al repositorio, pon:
+
+```bash
+TELEGRAM_BOT_TOKEN=el_token_del_bot
+TELEGRAM_CHAT_ID=el_numero_de_tu_chat
+```
+
+Esos valores no se pegan en el chat ni se escriben en el código. Si faltan, el chat del programa sigue funcionando y Telegram queda apagado. Solo responde al chat cuyo número esté en `TELEGRAM_CHAT_ID`.
+
 ## Comprobar que quedó bien
 
 ```bash
@@ -181,6 +197,7 @@ Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ah
 - `docs/estrategia/`: el PDF y el documento de la estrategia aprobada.
 - `docs/reglas-aprobadas/`: la versión 1, ya aprobada.
 - `src/strategy_kb/`: carga esas reglas y guarda los documentos que se suban.
+- `src/assistant/`: el chat del programa y el de Telegram. Solo explica.
 
 ## Lo que esta fase no hace
 
@@ -188,6 +205,6 @@ Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ah
 - No envía órdenes.
 - No manda avisos de trades.
 - No calcula entradas.
-- No propone operaciones con las reglas aprobadas. Faltan datos que siguen en `null`, y esta fase no decide entradas.
+- No propone operaciones con las reglas aprobadas. Faltan datos que siguen en `null`, y el chat no decide entradas.
 - El Fibonacci del gráfico no dice cuándo entrar.
 - El day trading usa diario, 1 hora y 5 minutos. El gráfico muestra esas velas, junto con 30m, 15m y 1m, y marca hechos del precio. No dice cuándo entrar.
