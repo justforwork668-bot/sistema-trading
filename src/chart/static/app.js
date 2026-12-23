@@ -1,6 +1,7 @@
 /* Gráfico: elegir lista, símbolo y temporalidad. Las velas se actualizan solas. Sin órdenes. */
 
 const estado = document.getElementById("estado");
+const analisis = document.getElementById("analisis");
 const selector = document.getElementById("simbolo");
 const caja = document.getElementById("grafico");
 
@@ -13,7 +14,7 @@ const grafico = LightweightCharts.createChart(caja, {
   layout: { background: { color: "#10141c" }, textColor: "#d5deea" },
   grid: { vertLines: { color: "#1e2838" }, horzLines: { color: "#1e2838" } },
   timeScale: { timeVisible: true, secondsVisible: false },
-  rightPriceScale: { borderColor: "#2c384c" },
+  rightPriceScale: { borderColor: "#2c384c", scaleMargins: { top: 0.06, bottom: 0.08 } },
 });
 const velas = grafico.addCandlestickSeries({
   upColor: "#2f9e6b",
@@ -22,6 +23,92 @@ const velas = grafico.addCandlestickSeries({
   wickUpColor: "#2f9e6b",
   wickDownColor: "#c45151",
 });
+let lineas = [];
+
+function borrarLineas() {
+  for (const linea of lineas) {
+    velas.removePriceLine(linea);
+  }
+  lineas = [];
+}
+
+function pintarLinea(precio, color, titulo) {
+  lineas.push(
+    velas.createPriceLine({
+      price: precio,
+      color: color,
+      lineWidth: 1,
+      lineStyle: 2,
+      axisLabelVisible: titulo.indexOf("rango") === 0,
+      title: titulo,
+    })
+  );
+}
+
+async function pintarAnalisis(simbolo) {
+  borrarLineas();
+  velas.setMarkers([]);
+  const respuesta = await fetch(
+    "/api/analisis?simbolo=" + encodeURIComponent(simbolo) + "&temporalidad=" + encodeURIComponent(temporalidad)
+  );
+  if (!respuesta.ok) {
+    analisis.textContent = "No se pudieron leer los niveles.";
+    return;
+  }
+  const datos = await respuesta.json();
+  const marcas = [];
+  // Solo las marcas recientes, y sin texto en cada una, para que las velas se lean.
+  for (const swing of datos.swings.slice(-24)) {
+    marcas.push({
+      time: utcASegundos(swing.time_utc),
+      position: swing.tipo === "maximo" ? "aboveBar" : "belowBar",
+      color: swing.tipo === "maximo" ? "#d4a017" : "#6cb6ff",
+      shape: swing.tipo === "maximo" ? "arrowDown" : "arrowUp",
+    });
+  }
+  for (const ruptura of datos.rupturas.slice(-8)) {
+    marcas.push({
+      time: utcASegundos(ruptura.time_utc),
+      position: ruptura.tipo === "maximo" ? "aboveBar" : "belowBar",
+      color: "#f0f0f0",
+      shape: "square",
+    });
+  }
+  for (const pico of datos.picos_volumen.slice(-8)) {
+    marcas.push({
+      time: utcASegundos(pico.time_utc),
+      position: "belowBar",
+      color: "#c9a0ff",
+      shape: "circle",
+    });
+  }
+  marcas.sort((a, b) => a.time - b.time);
+  velas.setMarkers(marcas);
+  if (datos.rango) {
+    pintarLinea(datos.rango.maximo, "#d4a017", "rango máx");
+    pintarLinea(datos.rango.minimo, "#6cb6ff", "rango mín");
+  }
+  const ultimo = datos.swings.length ? datos.swings[datos.swings.length - 1].precio : null;
+  const cercanos = datos.iguales.filter((par) => {
+    if (ultimo == null || datos.atr == null) return false;
+    return Math.abs(par.precio - ultimo) <= datos.atr * 8;
+  });
+  for (const par of cercanos.slice(-4)) {
+    pintarLinea(
+      par.precio,
+      par.tipo === "maximo" ? "#e0b15a" : "#8ec8ff",
+      par.tipo === "maximo" ? "máx iguales" : "mín iguales"
+    );
+  }
+  const atr = datos.atr == null ? "sin ATR todavía" : "ATR " + datos.atr.toFixed(5);
+  analisis.textContent =
+    atr +
+    " · " + datos.swings.length + " swings · " +
+    datos.rupturas.length + " rupturas · " +
+    datos.iguales.length + " iguales · " +
+    datos.picos_volumen.length + " picos de volumen Dukascopy. " +
+    "Sin Fibonacci. Esto no es una entrada.";
+}
 
 function utcASegundos(texto) {
   return Math.floor(Date.parse(texto) / 1000);
@@ -88,6 +175,9 @@ async function cargarVelas() {
   const datos = await respuesta.json();
   if (!datos.disponible || !datos.velas.length) {
     velas.setData([]);
+    borrarLineas();
+    velas.setMarkers([]);
+    analisis.textContent = "";
     estado.textContent = datos.aviso || "No hay velas guardadas para esta temporalidad.";
     return;
   }
@@ -110,6 +200,7 @@ async function cargarVelas() {
   estado.textContent =
     simbolo + " · " + temporalidad + " · " + datos.velas.length +
     " velas bid · de " + primera + " a " + ultima + " UTC." + aviso;
+  await pintarAnalisis(simbolo);
 }
 
 document.getElementById("btn-oro").addEventListener("click", () => {
