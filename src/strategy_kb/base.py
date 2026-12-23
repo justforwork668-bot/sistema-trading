@@ -76,7 +76,7 @@ class BaseConocimiento:
                 "temporalidad": retroceso.get("temporalidad_del_trazo_en_day_trading"),
                 "anclas": retroceso.get("definicion_impulso_y_anclas"),
                 "mecha_o_cuerpo": retroceso.get("mecha_o_cuerpo"),
-                "sentido_del_trazo": None,
+                "sentido_del_trazo": retroceso.get("sentido_del_trazo"),
                 "ventana_velas": retroceso.get("ventana_velas"),
             },
             "nulos": _nulos(reglas),

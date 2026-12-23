@@ -151,7 +151,7 @@ def analisis(
     if simbolo not in conocidos:
         raise HTTPException(status_code=404, detail="Ese símbolo no está guardado en local.")
     velas_guardadas = disco.leer_velas(simbolo, temporalidad)
-    resultado = analizar(velas_guardadas)
+    resultado = analizar(velas_guardadas, incluir_fibonacci=(temporalidad == "1H"))
     resultado["simbolo"] = simbolo
     resultado["temporalidad"] = temporalidad
     resultado["velas"] = len(velas_guardadas)

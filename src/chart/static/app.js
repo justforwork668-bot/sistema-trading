@@ -39,7 +39,7 @@ function pintarLinea(precio, color, titulo) {
       color: color,
       lineWidth: 1,
       lineStyle: 2,
-      axisLabelVisible: titulo.indexOf("rango") === 0,
+      axisLabelVisible: titulo.indexOf("rango") === 0 || titulo.indexOf("fibo") === 0 || titulo === "1/3" || titulo === "1/2" || titulo === "0,618" || titulo === "2/3",
       title: titulo,
     })
   );
@@ -100,6 +100,19 @@ async function pintarAnalisis(simbolo) {
       par.tipo === "maximo" ? "máx iguales" : "mín iguales"
     );
   }
+  let textoFibo = "Fibonacci solo en 1H.";
+  if (datos.fibonacci) {
+    const fibo = datos.fibonacci;
+    pintarLinea(fibo.maximo, "#f0d27a", "fibo máx");
+    pintarLinea(fibo.minimo, "#9fd0ff", "fibo mín");
+    pintarLinea(fibo.niveles["1/3"], "#d7c4ff", "1/3");
+    pintarLinea(fibo.niveles["1/2"], "#d7c4ff", "1/2");
+    pintarLinea(fibo.niveles["0.618"], "#d7c4ff", "0,618");
+    pintarLinea(fibo.niveles["2/3"], "#d7c4ff", "2/3");
+    textoFibo = fibo.sentido === "maximo_a_minimo"
+      ? "Fibonacci del máximo al mínimo."
+      : "Fibonacci del mínimo al máximo.";
+  }
   const atr = datos.atr == null ? "sin ATR todavía" : "ATR " + datos.atr.toFixed(5);
   analisis.textContent =
     atr +
@@ -107,7 +120,7 @@ async function pintarAnalisis(simbolo) {
     datos.rupturas.length + " rupturas · " +
     datos.iguales.length + " iguales · " +
     datos.picos_volumen.length + " picos de volumen Dukascopy. " +
-    "Sin Fibonacci. Esto no es una entrada.";
+    textoFibo + " Esto no es una entrada.";
 }
 
 function utcASegundos(texto) {

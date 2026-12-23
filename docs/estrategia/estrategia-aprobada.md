@@ -83,7 +83,7 @@ Estos puntos no están definidos en el PDF. No se rellenan.
 2. Qué son las «próximas 2 o 3 velas» en la práctica de la entrada: si es solo dirección esperada o una ventana de validez.
 3. Cómo se reconoce el cambio de estructura en 1 hora, más allá del ejemplo de romper mínimos crecientes y la media móvil de 50. En una compra, el PDF solo dice que se aplica a la inversa, sin detallar el ejemplo invertido.
 4. Si la «media móvil de 50» de los pasos 2 y 4 es simple o exponencial. El take profit del 25% sí nombra la EMA de 50.
-5. El PDF no dice qué máximo y qué mínimo anclan el Fibonacci. Jhon aclaró el 22 de diciembre de 2026 que tienen que ser los más recientes, tomados en la mecha. Sigue sin definir el sentido exacto del trazo en compra y en venta.
+5. El PDF no dice qué máximo y qué mínimo anclan el Fibonacci. Jhon aclaró el 22 de diciembre de 2026 que tienen que ser los más recientes, tomados en la mecha. El 23 de diciembre de 2026 aclaró el sentido: si es una venta, del máximo al mínimo; si es una compra, del mínimo al máximo.
 6. Si 1/3, 1/2 y 2/3 deben coincidir con niveles de Fibonacci concretos, y si el precio tiene que tocar, cerrar o quedarse en esa zona.
 7. Dónde va el stop si el retroceso llega a 2/3, que el propio PDF dice que supera el 0,618.
 8. Qué ruptura, qué cierre y qué confirmación exige la entrada en 5 minutos, y a qué se refiere «por debajo» (o por encima, en compra) de la media móvil de 50.
@@ -163,6 +163,10 @@ day_trading:
     estilo_indicado_por_jhon: day_trading
     temporalidad_del_trazo_en_day_trading: 1h
     mecha_o_cuerpo: mecha
+    sentido_del_trazo:
+      si_es_venta: del_maximo_al_minimo
+      si_es_compra: del_minimo_al_maximo
+      aclaracion_de_jhon: "2026-12-23"
     ventana_velas: null
     niveles_espera:
       - "1/3"
