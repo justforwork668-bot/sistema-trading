@@ -1,0 +1,73 @@
+:root {
+  color-scheme: dark;
+  --fondo: #10141c;
+  --panel: #1a2130;
+  --texto: #e8edf5;
+  --suave: #9aa8bd;
+  --linea: #2c384c;
+  --acento: #d4a017;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+header, .controles, .estado {
+  padding: 12px 18px;
+}
+
+h1 { margin: 0 0 8px; font-size: 1.4rem; }
+
+.aviso {
+  margin: 0;
+  color: var(--suave);
+  max-width: 70rem;
+  line-height: 1.4;
+}
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+  background: var(--panel);
+  border-top: 1px solid var(--linea);
+  border-bottom: 1px solid var(--linea);
+}
+
+.grupo, label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+label, .grupo span { color: var(--suave); }
+
+select, button {
+  background: #0d121b;
+  color: var(--texto);
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 1rem;
+}
+
+button { cursor: pointer; }
+
+button.activo {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+.estado { color: var(--suave); min-height: 1.4rem; }
+
+#grafico {
+  height: calc(100vh - 230px);
+  min-height: 420px;
+}

@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.DS_Store
+
+# Las velas se descargan y se quedan en el disco. No se suben al repositorio.
+data/raw/**
+!data/raw/.gitkeep
+data/candles/**
+!data/candles/.gitkeep
+data/*.sqlite
+data/informe_descarga.json
+
+*.egg-info/

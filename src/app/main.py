@@ -1,0 +1,135 @@
+"""Aplicación local de la Fase 1.
+
+Muestra velas guardadas en disco y las pone al día al abrir el programa.
+No envía órdenes, no habla con un broker y no propone compras ni ventas.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from market_data.actualizar import Actualizador
+from market_data.store import TEMPORALIDADES, AlmacenVelas
+
+RAIZ = Path(__file__).resolve().parents[2]
+DATOS = Path(os.environ.get("DATA_DIR", RAIZ / "data"))
+ESTATICOS = RAIZ / "src" / "chart" / "static"
+ACTUALIZADOR = Actualizador(DATOS)
+
+
+@asynccontextmanager
+async def ciclo(app: FastAPI):
+    # Las pruebas apagan la red con ACTUALIZAR=0. En el uso normal se actualiza solo.
+    if os.environ.get("ACTUALIZAR", "1") != "0":
+        ACTUALIZADOR.arrancar()
+    yield
+    ACTUALIZADOR.parar()
+
+
+app = FastAPI(
+    title="Sistema de trading — Fase 1",
+    docs_url=None,
+    redoc_url=None,
+    lifespan=ciclo,
+)
+app.mount("/static", StaticFiles(directory=ESTATICOS), name="static")
+
+
+def almacen() -> AlmacenVelas:
+    return AlmacenVelas(DATOS)
+
+
+@app.get("/")
+def inicio():
+    return FileResponse(ESTATICOS / "index.html")
+
+
+@app.get("/api/estado")
+def estado():
+    disco = almacen()
+    informe_ruta = DATOS / "informe_descarga.json"
+    informe = None
+    if informe_ruta.exists():
+        informe = json.loads(informe_ruta.read_text(encoding="utf-8"))
+    return {
+        "fase": 1,
+        "ordenes": False,
+        "senales": False,
+        "broker": False,
+        "zona_horaria": "UTC",
+        "precio_grafico": "bid",
+        "almacen": disco.resumen(),
+        "informe": {
+            "oro_cargado": (informe or {}).get("oro_cargado", []),
+            "divisas_cargadas": (informe or {}).get("divisas_cargadas", []),
+            "oro_no_descargado": (informe or {}).get("oro_no_descargado", []),
+            "divisas_no_descargadas": (informe or {}).get("divisas_no_descargadas", []),
+        }
+        if informe
+        else None,
+    }
+
+
+@app.get("/api/simbolos")
+def simbolos():
+    return almacen().listar_simbolos()
+
+
+@app.get("/api/actualizacion")
+def actualizacion(simbolo: str | None = None):
+    """Dice si el programa está pidiendo velas nuevas. No envía órdenes."""
+    if simbolo:
+        ACTUALIZADOR.pedir_prioridad(simbolo)
+    return ACTUALIZADOR.estado
+
+
+@app.get("/api/velas")
+def velas(
+    simbolo: str = Query(..., min_length=6, max_length=12),
+    temporalidad: str = Query(...),
+):
+    if temporalidad not in TEMPORALIDADES:
+        raise HTTPException(status_code=400, detail="Temporalidad no válida.")
+    simbolo = simbolo.upper()
+    ACTUALIZADOR.pedir_prioridad(simbolo)
+    disco = almacen()
+    grupos = disco.listar_simbolos()
+    conocidos = {item["simbolo"] for item in grupos["oro"] + grupos["divisas"]}
+    if simbolo not in conocidos:
+        raise HTTPException(status_code=404, detail="Ese símbolo no está guardado en local.")
+    disponibles = disco.temporalidades_disponibles(simbolo)
+    if temporalidad not in disponibles:
+        return {
+            "simbolo": simbolo,
+            "temporalidad": temporalidad,
+            "disponible": False,
+            "aviso": "Esta temporalidad no está guardada para este símbolo. No se inventaron velas.",
+            "velas": [],
+        }
+    return {
+        "simbolo": simbolo,
+        "temporalidad": temporalidad,
+        "disponible": True,
+        "zona_horaria": "UTC",
+        "precio": "bid",
+        "velas": disco.leer_velas(simbolo, temporalidad),
+    }
+
+
+def main() -> None:
+    import uvicorn
+
+    host = os.environ.get("HOST", "127.0.0.1")
+    puerto = int(os.environ.get("PORT", "8000"))
+    uvicorn.run("app.main:app", host=host, port=puerto, reload=False)
+
+
+if __name__ == "__main__":
+    main()
