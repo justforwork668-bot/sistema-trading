@@ -11,11 +11,13 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from analysis.niveles import analizar
+from assistant.explicar import explicar
+from assistant.telegram import ChatTelegram
 from market_data.actualizar import Actualizador
 from market_data.store import TEMPORALIDADES, AlmacenVelas
 from strategy_kb.base import BaseConocimiento
@@ -27,17 +29,41 @@ ACTUALIZADOR = Actualizador(DATOS)
 CONOCIMIENTO = BaseConocimiento(RAIZ, DATOS)
 
 
+def _cargar_entorno() -> None:
+    ruta = RAIZ / ".env"
+    if not ruta.exists():
+        return
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        clave, valor = linea.split("=", 1)
+        os.environ.setdefault(clave.strip(), valor.strip())
+
+
+_cargar_entorno()
+
+
+def _respuesta_chat(pregunta: str, simbolo: str = "XAUUSD") -> str:
+    return explicar(pregunta, simbolo, almacen(), CONOCIMIENTO)["respuesta"]
+
+
+TELEGRAM = ChatTelegram(lambda texto: _respuesta_chat(texto, "XAUUSD"))
+
+
 @asynccontextmanager
 async def ciclo(app: FastAPI):
     # Las pruebas apagan la red con ACTUALIZAR=0. En el uso normal se actualiza solo.
     if os.environ.get("ACTUALIZAR", "1") != "0":
         ACTUALIZADOR.arrancar()
+    if os.environ.get("TELEGRAM", "1") != "0":
+        TELEGRAM.arrancar()
     yield
+    TELEGRAM.parar()
     ACTUALIZADOR.parar()
 
 
 app = FastAPI(
-    title="Sistema de trading — Fase 3",
+    title="Sistema de trading — Fase 4",
     docs_url=None,
     redoc_url=None,
     lifespan=ciclo,
@@ -59,6 +85,11 @@ def pagina_estrategia():
     return FileResponse(ESTATICOS / "estrategia.html")
 
 
+@app.get("/chat")
+def pagina_chat():
+    return FileResponse(ESTATICOS / "chat.html")
+
+
 @app.get("/api/estado")
 def estado():
     disco = almacen()
@@ -67,7 +98,8 @@ def estado():
     if informe_ruta.exists():
         informe = json.loads(informe_ruta.read_text(encoding="utf-8"))
     return {
-        "fase": 3,
+        "fase": 4,
+        "telegram": TELEGRAM.estado,
         "estrategia": {
             "version_aprobada": 1,
             "estado": "aprobada",
@@ -156,6 +188,17 @@ def analisis(
     resultado["temporalidad"] = temporalidad
     resultado["velas"] = len(velas_guardadas)
     return resultado
+
+
+@app.post("/api/chat")
+async def chat(request: Request):
+    """Explica el gráfico y las reglas. No propone operaciones."""
+    datos = await request.json()
+    pregunta = str(datos.get("pregunta") or "").strip()
+    simbolo = str(datos.get("simbolo") or "XAUUSD")
+    if not pregunta:
+        raise HTTPException(status_code=400, detail="Escribe una pregunta.")
+    return explicar(pregunta, simbolo, almacen(), CONOCIMIENTO)
 
 
 @app.get("/api/estrategia")

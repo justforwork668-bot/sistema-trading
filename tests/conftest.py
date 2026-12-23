@@ -3,3 +3,4 @@
 import os
 
 os.environ["ACTUALIZAR"] = "0"
+os.environ["TELEGRAM"] = "0"

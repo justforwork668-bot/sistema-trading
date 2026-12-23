@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat del gráfico</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <p><a href="/">Volver al gráfico</a></p>
+    <h1>Chat del gráfico</h1>
+    <p class="aviso">
+      Pregunta qué se ve en el diario, en 1 hora y en 5 minutos, y qué dicen las reglas aprobadas.
+      Un punto en null se explica como no definido.
+      Este chat no propone operaciones y no envía órdenes.
+      El mismo chat puede usarse en Telegram cuando el token y el chat permitido estén guardados en el ordenador.
+    </p>
+  </header>
+
+  <section class="ficha">
+    <label>
+      Símbolo
+      <input id="simbolo" value="XAUUSD" maxlength="12">
+    </label>
+    <form id="pregunta">
+      <input id="texto" type="text" maxlength="400" placeholder="¿Por qué no ves trade en XAUUSD ahora?" required>
+      <button type="submit">Preguntar</button>
+    </form>
+    <p id="telegram" class="estado"></p>
+    <pre id="respuesta" class="documento">La respuesta aparece aquí.</pre>
+  </section>
+
+  <script src="/static/chat.js"></script>
+</body>
+</html>
