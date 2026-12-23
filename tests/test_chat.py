@@ -20,7 +20,8 @@ def test_chat_explica_por_que_no_hay_trade():
     datos = respuesta.json()
     assert datos["propuesta"] is None
     assert datos["ordenes"] is False
-    assert datos["pide_confirmacion"] is True
+    assert datos["pide_confirmacion"] is False
+    assert datos["pide_lotaje"] is True
     texto = datos["respuesta"]
     bajo = texto.lower()
     assert "null" in bajo
@@ -29,8 +30,9 @@ def test_chat_explica_por_que_no_hay_trade():
     assert "5 minutos" in bajo
     assert "fibonacci" in bajo
     assert "no operar" in bajo
-    assert texto.index("Contexto de XAUUSD") < texto.index("responde SÍ o NO")
-    assert texto.index("Qué se puede decidir") < texto.index("responde SÍ o NO")
+    assert texto.index("Contexto de XAUUSD") < texto.index("dime el lotaje")
+    assert texto.index("Qué se puede decidir") < texto.index("dime el lotaje")
+    assert "responde SÍ o NO" not in texto
     assert "4069" not in texto
     assert "12 horas" in bajo
     assert datos["plazo_horas"] == 12
@@ -77,7 +79,11 @@ def test_si_despues_del_contexto_no_envia_orden():
         "/api/chat",
         json={"pregunta": "Analiza XAUUSD y EURUSD", "simbolo": "XAUUSD"},
     ).json()
-    assert primera["pide_confirmacion"] is True
+    assert primera["pide_confirmacion"] is False
+    assert primera["pide_lotaje"] is True
+    lotaje = cliente.post("/api/chat", json={"pregunta": "0,10"}).json()
+    assert lotaje["pide_confirmacion"] is True
+    assert lotaje["lotaje"] == 0.10
     assert "XAUUSD" in primera["simbolos"]
     assert "EURUSD" in primera["simbolos"]
     assert "Contexto de XAUUSD" in primera["respuesta"]
@@ -93,10 +99,31 @@ def test_si_despues_del_contexto_no_envia_orden():
 def test_no_despues_del_contexto():
     cliente = _cliente()
     cliente.post("/api/chat", json={"pregunta": "Analiza XAUUSD"})
+    cliente.post("/api/chat", json={"pregunta": "0.10"})
     datos = cliente.post("/api/chat", json={"pregunta": "NO"}).json()
     assert datos["decision"] == "no"
     assert datos["ordenes"] is False
     assert "quedó anotado el no" in datos["respuesta"].lower()
+
+
+def test_si_antes_del_lotaje_no_confirma():
+    cliente = _cliente()
+    cliente.post("/api/chat", json={"pregunta": "Analiza XAUUSD"})
+    datos = cliente.post("/api/chat", json={"pregunta": "SÍ"}).json()
+    assert datos["pide_lotaje"] is True
+    assert datos["pide_confirmacion"] is False
+    assert datos["decision"] is None
+    assert "dime el lotaje" in datos["respuesta"].lower()
+    assert CHARLA.pendiente["fase"] == "lotaje"
+
+
+def test_lotaje_invalido_no_sigue():
+    cliente = _cliente()
+    cliente.post("/api/chat", json={"pregunta": "Analiza XAUUSD"})
+    datos = cliente.post("/api/chat", json={"pregunta": "mucho"}).json()
+    assert datos["pide_lotaje"] is True
+    assert datos["pide_confirmacion"] is False
+    assert CHARLA.pendiente["lotaje"] is None
 
 
 def test_si_tardio_no_cuenta():
@@ -117,7 +144,8 @@ def test_pagina_del_chat():
     assert pagina.status_code == 200
     texto = pagina.text.lower()
     assert "no propone operaciones" in texto
-    assert "sí o el no aparece después" in texto
+    assert "sí o el no aparece después del lotaje" in texto
+    assert 'id="lotaje"' in pagina.text
     assert "12 horas" in texto
     assert 'id="btn-si"' in pagina.text
     assert 'id="btn-no"' in pagina.text

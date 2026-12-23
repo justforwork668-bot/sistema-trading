@@ -29,6 +29,22 @@ def _plano(texto: str) -> str:
     return "".join(letra for letra in descompuesto if unicodedata.category(letra) != "Mn")
 
 
+def _lotaje(texto: str) -> float | None:
+    limpio = texto.strip().lower().replace(",", ".")
+    limpio = re.sub(r"\s*(lotes?|lotaje)\s*$", "", limpio).strip()
+    if not re.fullmatch(r"\d+(\.\d+)?", limpio):
+        return None
+    valor = float(limpio)
+    if valor <= 0:
+        return None
+    return valor
+
+
+def _texto_lotaje(valor: float) -> str:
+    texto = f"{valor:.4f}".rstrip("0").rstrip(".")
+    return texto.replace(".", ",")
+
+
 def _solo_respuesta(texto: str) -> str | None:
     limpio = re.sub(r"[¿?¡!.,;:]", "", texto).strip()
     plano = _plano(limpio)
@@ -65,6 +81,40 @@ class Conversacion:
                 )
             return self._cerrar(respuesta_corta)
 
+        if self._espera_lotaje():
+            lotaje = _lotaje(pregunta)
+            if lotaje is not None:
+                salida = self._guardar_lotaje(lotaje, pregunta)
+            elif self._parece_orden(pregunta):
+                salida = self._seguir(pregunta, simbolo)
+            else:
+                salida = self._salida(
+                    "Antes del SÍ o el NO, dime el lotaje. "
+                    "Cuánto quieres arriesgar en esta operación. "
+                    "Escribe un número mayor que cero, por ejemplo 0,10. "
+                    "No hay un lotaje por defecto.",
+                    pide=False,
+                    pide_lotaje=True,
+                    simbolo=(self.pendiente or {}).get("simbolos", [None])[0],
+                )
+            if caducada:
+                salida["respuesta"] = (
+                    "La pregunta anterior caducó. Pasaron 12 horas sin respuesta.\n"
+                    + salida["respuesta"]
+                )
+                salida["decision"] = "caducada"
+            return salida
+
+        salida = self._seguir(pregunta, simbolo)
+        if caducada:
+            salida["respuesta"] = (
+                "La pregunta anterior caducó. Pasaron 12 horas sin respuesta.\n"
+                + salida["respuesta"]
+            )
+            salida["decision"] = "caducada"
+        return salida
+
+    def _seguir(self, pregunta: str, simbolo: str | None) -> dict:
         mencionados = self._simbolos_en(pregunta)
         plano = _plano(pregunta)
         if self._pide_prioridad(plano):
@@ -75,13 +125,15 @@ class Conversacion:
             salida = self._analizar(
                 pregunta, mencionados, simbolo, incluir_lista=self._pide_lista(plano)
             )
-        if caducada:
-            salida["respuesta"] = (
-                "La pregunta anterior caducó. Pasaron 12 horas sin respuesta.\n"
-                + salida["respuesta"]
-            )
-            salida["decision"] = "caducada"
         return salida
+
+    def _parece_orden(self, pregunta: str) -> bool:
+        plano = _plano(pregunta)
+        return bool(self._simbolos_en(pregunta)) or self._pide_prioridad(plano) or self._pide_lista(plano) or self._pide_analisis(plano)
+
+    def _espera_lotaje(self) -> bool:
+        pendiente = self.pendiente
+        return bool(pendiente) and pendiente.get("fase") == "lotaje"
 
     def _simbolos_en(self, pregunta: str) -> list[str]:
         conocidos = self.vigilancia.conocidos()
@@ -165,7 +217,7 @@ class Conversacion:
         pedidos.sort(key=lambda item: (item != prioridad, item))
         reglas = self.conocimiento.resumen()
         partes = [
-            "Primero el contexto del gráfico. El SÍ o el NO va al final.",
+            "Primero el contexto del gráfico. Después el lotaje. El SÍ o el NO va al final.",
             f"Prioridad actual: {prioridad}.",
             f"Símbolos pedidos: {', '.join(pedidos)}.",
         ]
@@ -184,10 +236,10 @@ class Conversacion:
             )
         partes.extend(decision_sin_propuesta(reglas))
         partes.append(
-            "Después de este contexto, responde SÍ o NO. "
-            "SÍ deja anotado que aceptas esta lectura y la acción de no operar. "
-            "NO deja anotado que no la aceptas. "
-            "Ninguna de las dos respuestas envía una orden. "
+            "Después de este contexto, dime el lotaje. "
+            "Cuánto quieres arriesgar en esta operación. "
+            "No hay un lotaje por defecto y no se inventa. "
+            "Cuando lo digas, entonces preguntaré SÍ o NO. "
             "Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca."
         )
         texto = "\n".join(partes)
@@ -195,18 +247,55 @@ class Conversacion:
         caduca = ahora + timedelta(hours=PLAZO_HORAS)
         with self._lock:
             self.pendiente = {
+                "fase": "lotaje",
                 "simbolos": pedidos,
                 "prioridad": prioridad,
                 "pregunta": pregunta,
+                "lotaje": None,
                 "creada": ahora.strftime(FORMATO_HORA),
                 "caduca": caduca.strftime(FORMATO_HORA),
             }
         return self._salida(
             texto,
-            pide=True,
+            pide=False,
+            pide_lotaje=True,
             simbolo=pedidos[0],
             simbolos=pedidos,
             caduca=caduca.strftime(FORMATO_HORA),
+            caduca_en_segundos=PLAZO_HORAS * 3600,
+        )
+
+    def _guardar_lotaje(self, lotaje: float, escrito: str) -> dict:
+        with self._lock:
+            pendiente = self.pendiente
+            if not pendiente or pendiente.get("fase") != "lotaje":
+                return self._salida(
+                    "Todavía no hay un contexto pendiente. "
+                    "Primero pide que analice un gráfico. "
+                    "Después de ese contexto te preguntaré el lotaje.",
+                    pide=False,
+                )
+            pendiente["lotaje"] = lotaje
+            pendiente["lotaje_texto"] = escrito.strip().replace(".", ",")
+            pendiente["fase"] = "confirmacion"
+            caduca = pendiente["caduca"]
+            simbolos = list(pendiente["simbolos"])
+        texto = (
+            f"Lotaje anotado: {pendiente['lotaje_texto']}. "
+            "Eso es lo que indicaste que quieres arriesgar en esta operación.\n"
+            "Después de este contexto y de ese lotaje, responde SÍ o NO. "
+            "SÍ deja anotado que aceptas esta lectura, la acción de no operar y ese lotaje. "
+            "NO deja anotado que no la aceptas. "
+            "Ninguna de las dos respuestas envía una orden. "
+            "Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca."
+        )
+        return self._salida(
+            texto,
+            pide=True,
+            simbolo=simbolos[0],
+            simbolos=simbolos,
+            lotaje=lotaje,
+            caduca=caduca,
             caduca_en_segundos=PLAZO_HORAS * 3600,
         )
 
@@ -218,8 +307,21 @@ class Conversacion:
             return self._salida(
                 "Todavía no hay un contexto pendiente. "
                 "Primero pide que analice un gráfico. "
-                "Después de ese contexto podrás responder SÍ o NO.",
+                "Después de ese contexto te preguntaré el lotaje, y luego SÍ o NO.",
                 pide=False,
+            )
+        if pendiente.get("fase") != "confirmacion" or pendiente.get("lotaje") is None:
+            with self._lock:
+                self.pendiente = pendiente
+            return self._salida(
+                "Antes del SÍ o el NO, dime el lotaje. "
+                "Cuánto quieres arriesgar en esta operación. "
+                "Escribe un número mayor que cero, por ejemplo 0,10. "
+                "No hay un lotaje por defecto.",
+                pide=False,
+                pide_lotaje=True,
+                simbolo=pendiente["simbolos"][0],
+                simbolos=pendiente["simbolos"],
             )
         registro = {
             "hora_utc": datetime.now(timezone.utc).strftime(FORMATO_HORA),
@@ -227,23 +329,32 @@ class Conversacion:
             "simbolos": pendiente["simbolos"],
             "prioridad": pendiente["prioridad"],
             "pregunta": pendiente["pregunta"],
+            "lotaje": pendiente["lotaje"],
             "propuesta": None,
             "orden_enviada": False,
         }
         self.diario.parent.mkdir(parents=True, exist_ok=True)
         with self.diario.open("a", encoding="utf-8") as archivo:
             archivo.write(json.dumps(registro, ensure_ascii=False) + "\n")
+        lotaje = pendiente.get("lotaje_texto") or _texto_lotaje(pendiente["lotaje"])
         if respuesta == "si":
             texto = (
-                "Quedó anotado el SÍ. Aceptaste la lectura y la acción de no operar. "
+                f"Quedó anotado el SÍ, con lotaje {lotaje}. "
+                "Aceptaste la lectura y la acción de no operar. "
                 "No se envió ninguna orden. No hay una propuesta de trade."
             )
         else:
             texto = (
-                "Quedó anotado el NO. No se envió ninguna orden. "
+                f"Quedó anotado el NO, con lotaje {lotaje}. No se envió ninguna orden. "
                 "Puedes pedir otro análisis o cambiar la prioridad."
             )
-        return self._salida(texto, pide=False, simbolo=pendiente["simbolos"][0], decision=respuesta)
+        return self._salida(
+            texto,
+            pide=False,
+            simbolo=pendiente["simbolos"][0],
+            decision=respuesta,
+            lotaje=pendiente["lotaje"],
+        )
 
     def _caducar_si_toca(self) -> bool:
         with self._lock:
@@ -260,6 +371,7 @@ class Conversacion:
             "simbolos": pendiente["simbolos"],
             "prioridad": pendiente["prioridad"],
             "pregunta": pendiente["pregunta"],
+            "lotaje": pendiente.get("lotaje"),
             "propuesta": None,
             "orden_enviada": False,
         }
@@ -277,6 +389,8 @@ class Conversacion:
         decision: str | None = None,
         caduca: str | None = None,
         caduca_en_segundos: int | None = None,
+        pide_lotaje: bool = False,
+        lotaje: float | None = None,
     ) -> dict:
         vigilancia = self.vigilancia.resumen()
         return {
@@ -285,6 +399,8 @@ class Conversacion:
             "prioridad": vigilancia["prioridad"],
             "respuesta": texto,
             "pide_confirmacion": pide,
+            "pide_lotaje": pide_lotaje,
+            "lotaje": lotaje,
             "decision": decision,
             "caduca": caduca,
             "caduca_en_segundos": caduca_en_segundos,
