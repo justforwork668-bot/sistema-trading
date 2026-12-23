@@ -1,8 +1,8 @@
-# Sistema de trading — Fase 1
+# Sistema de trading — Fase 2
 
-Este programa es el primer paso del sistema de Jhon Pareja. En esta fase solo se ven **velas históricas** guardadas en el ordenador y un gráfico simple.
+Este programa guarda velas, las pone al día y dibuja hechos del gráfico.
 
-No hay conexión con un broker. No se envían órdenes. No hay botones de comprar o vender. No hay señales. Esta fase no propone operaciones y no aplica reglas de estrategia.
+No hay conexión con un broker. No se envían órdenes. No hay botones de comprar o vender. No hay señales. No propone operaciones y no aplica reglas de estrategia. No dibuja Fibonacci.
 
 ## Qué hace esta fase
 
@@ -114,6 +114,22 @@ Dukascopy limita cuántas peticiones acepta. Por eso la ventana no es igual en l
 2. Elige el símbolo.
 3. Pulsa 1D, 1H, 30m, 15m, 5m o 1m.
 4. Si esa temporalidad no está guardada para ese símbolo, aparece un aviso. No se dibujan velas inventadas.
+5. Encima de las velas se marcan swings, rupturas, el rango aún no roto, máximos o mínimos iguales, el ATR y picos del volumen de Dukascopy.
+
+## Cómo se leen los niveles
+
+Esta lectura sirve para contrastar el gráfico con TradingView. No es una regla de entrada. Los umbrales no salen del PDF.
+
+- Un swing máximo es una vela cuyo máximo, en la mecha, es mayor que el de las 2 velas anteriores y las 2 posteriores. El swing mínimo usa el mínimo de la mecha.
+- Una ruptura es la primera vela posterior cuyo cierre queda por encima de ese swing máximo, o por debajo de ese swing mínimo.
+- El rango actual es el último swing máximo y el último swing mínimo que todavía no tienen esa ruptura, si el máximo queda por encima del mínimo.
+- Dos swings del mismo tipo cuentan como iguales si su diferencia no pasa del 10% del ATR de 14.
+- El ATR de 14 describe cuánto se mueve el precio. No es una señal.
+- Un pico de volumen es una vela cuyo volumen de Dukascopy es al menos el doble de la mediana de las 20 velas anteriores. No es volumen de ticks de MetaTrader. Un pico no mueve ningún stop.
+
+No se dibuja Fibonacci. Jhon dijo que el máximo y el mínimo son los más recientes y se toman en la mecha, pero todavía no está definido el sentido del trazo en compra y en venta. Esta fase no inventa ese trazado.
+
+Si un nivel no coincide con lo que ves en TradingView, hay que anotarlo. Los precios de Dukascopy pueden no ser los mismos.
 
 Las horas del gráfico están en UTC. Jhon aún no ha dicho en qué zona horaria quiere verlas.
 
@@ -151,5 +167,6 @@ Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ah
 - No se conecta a MetaTrader ni a un broker.
 - No envía órdenes.
 - No manda avisos de trades.
-- No calcula Fibonacci, ni tendencia, ni entradas.
-- No aplica las reglas de estrategia. El day trading de ese texto usa diario, 1 hora y 5 minutos. La Fase 1 solo guarda y muestra esas velas, junto con 30m, 15m y 1m. No calcula entradas.
+- No calcula entradas.
+- No dibuja Fibonacci.
+- No aplica las reglas de estrategia. El day trading de ese texto usa diario, 1 hora y 5 minutos. El gráfico muestra esas velas, junto con 30m, 15m y 1m, y marca hechos del precio. No dice cuándo entrar.

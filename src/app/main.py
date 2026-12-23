@@ -1,6 +1,6 @@
-"""Aplicación local de la Fase 1.
+"""Aplicación local.
 
-Muestra velas guardadas en disco y las pone al día al abrir el programa.
+Muestra velas guardadas, las pone al día y dibuja hechos del gráfico.
 No envía órdenes, no habla con un broker y no propone compras ni ventas.
 """
 
@@ -15,6 +15,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from analysis.niveles import analizar
 from market_data.actualizar import Actualizador
 from market_data.store import TEMPORALIDADES, AlmacenVelas
 
@@ -59,7 +60,7 @@ def estado():
     if informe_ruta.exists():
         informe = json.loads(informe_ruta.read_text(encoding="utf-8"))
     return {
-        "fase": 1,
+        "fase": 2,
         "ordenes": False,
         "senales": False,
         "broker": False,
@@ -121,6 +122,28 @@ def velas(
         "precio": "bid",
         "velas": disco.leer_velas(simbolo, temporalidad),
     }
+
+
+@app.get("/api/analisis")
+def analisis(
+    simbolo: str = Query(..., min_length=6, max_length=12),
+    temporalidad: str = Query(...),
+):
+    """Hechos del gráfico sobre las velas guardadas. No propone operaciones."""
+    if temporalidad not in TEMPORALIDADES:
+        raise HTTPException(status_code=400, detail="Temporalidad no válida.")
+    simbolo = simbolo.upper()
+    disco = almacen()
+    grupos = disco.listar_simbolos()
+    conocidos = {item["simbolo"] for item in grupos["oro"] + grupos["divisas"]}
+    if simbolo not in conocidos:
+        raise HTTPException(status_code=404, detail="Ese símbolo no está guardado en local.")
+    velas_guardadas = disco.leer_velas(simbolo, temporalidad)
+    resultado = analizar(velas_guardadas)
+    resultado["simbolo"] = simbolo
+    resultado["temporalidad"] = temporalidad
+    resultado["velas"] = len(velas_guardadas)
+    return resultado
 
 
 def main() -> None:
