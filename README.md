@@ -11,7 +11,7 @@ No hay conexión con un broker. No se envían órdenes. No hay botones de compra
 - Abre un gráfico en el navegador, en esta dirección: [http://127.0.0.1:8000](http://127.0.0.1:8000)
 - Deja elegir un símbolo de la lista de **oro** o de la lista de **divisas**, y una temporalidad.
 
-Si cierras el programa y lo vuelves a abrir, las velas siguen ahí porque ya estaban guardadas.
+Si cierras el programa y lo vuelves a abrir, las velas siguen ahí porque ya estaban guardadas. Al abrir, el programa pide a Dukascopy las velas nuevas y sigue comprobando mientras está abierto. Así no se queda con el histórico antiguo.
 
 ## Cómo arrancar en el Mac
 
@@ -117,6 +117,14 @@ Dukascopy limita cuántas peticiones acepta. Por eso la ventana no es igual en l
 
 Las horas del gráfico están en UTC. Jhon aún no ha dicho en qué zona horaria quiere verlas.
 
+## Cómo se actualizan las velas
+
+Al arrancar, el programa muestra las velas que ya tenía y, a la vez, pide a Dukascopy lo nuevo. Mientras la página está abierta, el gráfico vuelve a leer las velas cada pocos segundos. El símbolo que estás mirando se actualiza primero.
+
+Dukascopy no entrega un precio continuo de cada instante. Publica el archivo de minutos de un día cuando ese día ya está, y publica los ticks de una hora cuando esa hora ya terminó. Si la hora en curso todavía no está publicada, el gráfico se queda con la última vela real y lo vuelve a intentar. No se inventa el precio que falta.
+
+Los minutos armados con ticks usan el bid de esos ticks. El volumen de esas velas es la suma del volumen bid de los ticks. Sigue sin ser el volumen de ticks de MetaTrader.
+
 ## Comprobar que quedó bien
 
 ```bash
@@ -129,7 +137,8 @@ Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ah
 
 ## Carpetas
 
-- `scripts/descargar_historico.py`: baja el histórico y lo guarda.
+- `scripts/descargar_historico.py`: baja el histórico inicial y lo guarda.
+- Al abrir el programa, `src/market_data/actualizar.py` pide las velas nuevas.
 - `src/market_data/`: lectura de Dukascopy y almacén local.
 - `src/chart/`: página del gráfico.
 - `src/app/`: arranque del programa local.

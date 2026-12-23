@@ -1,4 +1,4 @@
-/* Gráfico de la Fase 1: elegir lista, símbolo y temporalidad. Sin órdenes. */
+/* Gráfico: elegir lista, símbolo y temporalidad. Las velas se actualizan solas. Sin órdenes. */
 
 const estado = document.getElementById("estado");
 const selector = document.getElementById("simbolo");
@@ -7,6 +7,7 @@ const caja = document.getElementById("grafico");
 let grupo = "oro";
 let temporalidad = "1H";
 let catalogo = { oro: [], divisas: [] };
+let vista = "";
 
 const grafico = LightweightCharts.createChart(caja, {
   layout: { background: { color: "#10141c" }, textColor: "#d5deea" },
@@ -28,6 +29,7 @@ function utcASegundos(texto) {
 
 function pintarLista() {
   const items = catalogo[grupo] || [];
+  const previo = selector.value;
   selector.innerHTML = "";
   if (!items.length) {
     const opcion = document.createElement("option");
@@ -41,6 +43,25 @@ function pintarLista() {
     opcion.textContent = item.nombre + " — " + item.descripcion;
     selector.appendChild(opcion);
   }
+  if (previo && items.some((item) => item.simbolo === previo)) {
+    selector.value = previo;
+  }
+}
+
+async function pedirPrioridad(simbolo) {
+  if (!simbolo) return;
+  await fetch("/api/actualizacion?simbolo=" + encodeURIComponent(simbolo));
+}
+
+async function textoActualizacion() {
+  try {
+    const respuesta = await fetch("/api/actualizacion");
+    if (!respuesta.ok) return "";
+    const datos = await respuesta.json();
+    return datos.mensaje ? " " + datos.mensaje : "";
+  } catch (error) {
+    return " No se pudo leer el estado de la actualización.";
+  }
 }
 
 async function cargarVelas() {
@@ -50,7 +71,12 @@ async function cargarVelas() {
     estado.textContent = "No hay velas para mostrar.";
     return;
   }
-  estado.textContent = "Leyendo velas guardadas...";
+  await pedirPrioridad(simbolo);
+  const clave = simbolo + "|" + temporalidad;
+  const mismaVista = clave === vista;
+  if (!mismaVista) {
+    estado.textContent = "Leyendo velas guardadas...";
+  }
   const respuesta = await fetch(
     "/api/velas?simbolo=" + encodeURIComponent(simbolo) + "&temporalidad=" + encodeURIComponent(temporalidad)
   );
@@ -74,12 +100,16 @@ async function cargarVelas() {
       close: vela.close,
     }))
   );
-  grafico.timeScale().fitContent();
+  if (!mismaVista) {
+    grafico.timeScale().fitContent();
+  }
+  vista = clave;
   const primera = datos.velas[0].time_utc;
   const ultima = datos.velas[datos.velas.length - 1].time_utc;
+  const aviso = await textoActualizacion();
   estado.textContent =
     simbolo + " · " + temporalidad + " · " + datos.velas.length +
-    " velas bid · de " + primera + " a " + ultima + " UTC";
+    " velas bid · de " + primera + " a " + ultima + " UTC." + aviso;
 }
 
 document.getElementById("btn-oro").addEventListener("click", () => {
@@ -120,6 +150,7 @@ async function arrancar() {
   pintarLista();
   grafico.applyOptions({ width: caja.clientWidth, height: caja.clientHeight });
   await cargarVelas();
+  setInterval(cargarVelas, 5000);
 }
 
 arrancar();

@@ -1,6 +1,6 @@
 """Aplicación local de la Fase 1.
 
-Muestra velas históricas guardadas en disco.
+Muestra velas guardadas en disco y las pone al día al abrir el programa.
 No envía órdenes, no habla con un broker y no propone compras ni ventas.
 """
 
@@ -8,19 +8,37 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from market_data.actualizar import Actualizador
 from market_data.store import TEMPORALIDADES, AlmacenVelas
 
 RAIZ = Path(__file__).resolve().parents[2]
 DATOS = Path(os.environ.get("DATA_DIR", RAIZ / "data"))
 ESTATICOS = RAIZ / "src" / "chart" / "static"
+ACTUALIZADOR = Actualizador(DATOS)
 
-app = FastAPI(title="Sistema de trading — Fase 1", docs_url=None, redoc_url=None)
+
+@asynccontextmanager
+async def ciclo(app: FastAPI):
+    # Las pruebas apagan la red con ACTUALIZAR=0. En el uso normal se actualiza solo.
+    if os.environ.get("ACTUALIZAR", "1") != "0":
+        ACTUALIZADOR.arrancar()
+    yield
+    ACTUALIZADOR.parar()
+
+
+app = FastAPI(
+    title="Sistema de trading — Fase 1",
+    docs_url=None,
+    redoc_url=None,
+    lifespan=ciclo,
+)
 app.mount("/static", StaticFiles(directory=ESTATICOS), name="static")
 
 
@@ -64,6 +82,14 @@ def simbolos():
     return almacen().listar_simbolos()
 
 
+@app.get("/api/actualizacion")
+def actualizacion(simbolo: str | None = None):
+    """Dice si el programa está pidiendo velas nuevas. No envía órdenes."""
+    if simbolo:
+        ACTUALIZADOR.pedir_prioridad(simbolo)
+    return ACTUALIZADOR.estado
+
+
 @app.get("/api/velas")
 def velas(
     simbolo: str = Query(..., min_length=6, max_length=12),
@@ -72,6 +98,7 @@ def velas(
     if temporalidad not in TEMPORALIDADES:
         raise HTTPException(status_code=400, detail="Temporalidad no válida.")
     simbolo = simbolo.upper()
+    ACTUALIZADOR.pedir_prioridad(simbolo)
     disco = almacen()
     grupos = disco.listar_simbolos()
     conocidos = {item["simbolo"] for item in grupos["oro"] + grupos["divisas"]}
