@@ -1,6 +1,6 @@
 """Aplicación local.
 
-Muestra velas guardadas, las pone al día y dibuja hechos del gráfico.
+Muestra velas, dibuja hechos del gráfico y carga la estrategia ya aprobada.
 No envía órdenes, no habla con un broker y no propone compras ni ventas.
 """
 
@@ -11,18 +11,20 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from analysis.niveles import analizar
 from market_data.actualizar import Actualizador
 from market_data.store import TEMPORALIDADES, AlmacenVelas
+from strategy_kb.base import BaseConocimiento
 
 RAIZ = Path(__file__).resolve().parents[2]
 DATOS = Path(os.environ.get("DATA_DIR", RAIZ / "data"))
 ESTATICOS = RAIZ / "src" / "chart" / "static"
 ACTUALIZADOR = Actualizador(DATOS)
+CONOCIMIENTO = BaseConocimiento(RAIZ, DATOS)
 
 
 @asynccontextmanager
@@ -35,7 +37,7 @@ async def ciclo(app: FastAPI):
 
 
 app = FastAPI(
-    title="Sistema de trading — Fase 1",
+    title="Sistema de trading — Fase 3",
     docs_url=None,
     redoc_url=None,
     lifespan=ciclo,
@@ -52,6 +54,11 @@ def inicio():
     return FileResponse(ESTATICOS / "index.html")
 
 
+@app.get("/estrategia")
+def pagina_estrategia():
+    return FileResponse(ESTATICOS / "estrategia.html")
+
+
 @app.get("/api/estado")
 def estado():
     disco = almacen()
@@ -60,7 +67,12 @@ def estado():
     if informe_ruta.exists():
         informe = json.loads(informe_ruta.read_text(encoding="utf-8"))
     return {
-        "fase": 2,
+        "fase": 3,
+        "estrategia": {
+            "version_aprobada": 1,
+            "estado": "aprobada",
+            "propuestas_de_trade": False,
+        },
         "ordenes": False,
         "senales": False,
         "broker": False,
@@ -144,6 +156,27 @@ def analisis(
     resultado["temporalidad"] = temporalidad
     resultado["velas"] = len(velas_guardadas)
     return resultado
+
+
+@app.get("/api/estrategia")
+def estrategia():
+    """Devuelve la versión aprobada. No pide otra aprobación y no propone trades."""
+    return CONOCIMIENTO.resumen()
+
+
+@app.get("/api/estrategia/documentos")
+def documentos_estrategia():
+    return {"documentos": CONOCIMIENTO.listar_subidas(), "cambia_reglas_aprobadas": False}
+
+
+@app.post("/api/estrategia/documentos")
+async def subir_documento(archivo: UploadFile = File(...)):
+    """Guarda un PDF o un texto. No cambia las reglas aprobadas."""
+    contenido = await archivo.read()
+    try:
+        return CONOCIMIENTO.guardar_subida(archivo.filename or "documento.txt", contenido)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 def main() -> None:

@@ -19,9 +19,13 @@ def test_no_hay_rutas_de_ordenes():
 def test_la_pagina_no_tiene_botones_de_operar():
     html = (RAIZ / "src" / "chart" / "static" / "index.html").read_text(encoding="utf-8").lower()
     js = (RAIZ / "src" / "chart" / "static" / "app.js").read_text(encoding="utf-8").lower()
+    estrategia = (RAIZ / "src" / "chart" / "static" / "estrategia.html").read_text(encoding="utf-8").lower()
+    estrategia_js = (RAIZ / "src" / "chart" / "static" / "estrategia.js").read_text(encoding="utf-8").lower()
     for prohibido in ("comprar", "vender", "buy", "sell", "enviar orden"):
         assert prohibido not in html
         assert prohibido not in js
+        assert prohibido not in estrategia
+        assert prohibido not in estrategia_js
 
 
 def test_estado_dice_que_no_hay_ordenes():
@@ -32,4 +36,6 @@ def test_estado_dice_que_no_hay_ordenes():
     assert datos["ordenes"] is False
     assert datos["senales"] is False
     assert datos["broker"] is False
-    assert datos["fase"] == 2
+    assert datos["fase"] == 3
+    assert datos["estrategia"]["estado"] == "aprobada"
+    assert datos["estrategia"]["propuestas_de_trade"] is False

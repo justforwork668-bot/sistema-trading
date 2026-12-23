@@ -1,8 +1,8 @@
-# Sistema de trading — Fase 2
+# Sistema de trading — Fase 3
 
-Este programa guarda velas, las pone al día y dibuja hechos del gráfico.
+Este programa guarda velas, las pone al día, dibuja hechos del gráfico y carga la estrategia que Jhon Pareja ya aprobó el 22 de diciembre de 2026.
 
-No hay conexión con un broker. No se envían órdenes. No hay botones de comprar o vender. No hay señales. No propone operaciones y no aplica reglas de estrategia. No dibuja Fibonacci.
+No hay conexión con un broker. No se envían órdenes. No hay botones de comprar o vender. No hay señales. No propone operaciones. No dibuja Fibonacci: el sentido del trazo en compra y en venta sigue sin definir.
 
 ## Qué hace esta fase
 
@@ -10,6 +10,7 @@ No hay conexión con un broker. No se envían órdenes. No hay botones de compra
 - Las guarda en disco, en `data/candles/`, y anota el índice en `data/market.sqlite`.
 - Abre un gráfico en el navegador, en esta dirección: [http://127.0.0.1:8000](http://127.0.0.1:8000)
 - Deja elegir un símbolo de la lista de **oro** o de la lista de **divisas**, y una temporalidad.
+- Carga la estrategia aprobada. En el gráfico, el enlace **Ver la estrategia aprobada** abre esa ficha.
 
 Si cierras el programa y lo vuelves a abrir, las velas siguen ahí porque ya estaban guardadas. Al abrir, el programa pide a Dukascopy las velas nuevas y sigue comprobando mientras está abierto. Así no se queda con el histórico antiguo.
 
@@ -141,6 +142,24 @@ Dukascopy no entrega un precio continuo de cada instante. Publica el archivo de 
 
 Los minutos armados con ticks usan el bid de esos ticks. El volumen de esas velas es la suma del volumen bid de los ticks. Sigue sin ser el volumen de ticks de MetaTrader.
 
+## Estrategia aprobada
+
+La versión activa es la 1. Está en `docs/reglas-aprobadas/version-1.yaml`. El documento de partida está en `docs/estrategia/`.
+
+Jhon la aprobó el 22 de diciembre de 2026. El programa no pide otra aprobación.
+
+Quedó así, y no se ha añadido nada más:
+
+- El estilo es day trading: diario, 1 hora y 5 minutos.
+- El Fibonacci se traza en 1 hora.
+- El máximo y el mínimo son los más recientes, medidos en la mecha.
+- El sentido exacto del trazo en compra y en venta sigue en `null`.
+- Cualquier otro punto que el PDF y Jhon no definieron sigue en `null`.
+
+En la ficha se puede guardar un PDF o un texto. Eso no cambia la versión aprobada y no crea reglas nuevas.
+
+En el YAML, la lista de «cuándo no operar» quedó dentro de `situaciones`, para que el archivo se pueda leer. Las cinco situaciones y el `null` de sus definiciones son los mismos del documento aprobado.
+
 ## Comprobar que quedó bien
 
 ```bash
@@ -159,8 +178,9 @@ Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ah
 - `src/chart/`: página del gráfico.
 - `src/app/`: arranque del programa local.
 - `data/`: velas guardadas. Esta carpeta no se sube al repositorio; se vuelve a llenar con la descarga.
-- `docs/estrategia/`: aquí irán los documentos de la estrategia, cuando Jhon los entregue.
-- `docs/reglas-aprobadas/`: vacío a propósito. No hay reglas aprobadas.
+- `docs/estrategia/`: el PDF y el documento de la estrategia aprobada.
+- `docs/reglas-aprobadas/`: la versión 1, ya aprobada.
+- `src/strategy_kb/`: carga esas reglas y guarda los documentos que se suban.
 
 ## Lo que esta fase no hace
 
@@ -169,4 +189,6 @@ Las pruebas guardan velas, abren otra vez el almacén y comprueban que siguen ah
 - No manda avisos de trades.
 - No calcula entradas.
 - No dibuja Fibonacci.
-- No aplica las reglas de estrategia. El day trading de ese texto usa diario, 1 hora y 5 minutos. El gráfico muestra esas velas, junto con 30m, 15m y 1m, y marca hechos del precio. No dice cuándo entrar.
+- No propone operaciones con las reglas aprobadas. Faltan datos que siguen en `null`, y esta fase no decide entradas.
+- No dibuja Fibonacci mientras el sentido del trazo siga sin definir.
+- El day trading usa diario, 1 hora y 5 minutos. El gráfico muestra esas velas, junto con 30m, 15m y 1m, y marca hechos del precio. No dice cuándo entrar.

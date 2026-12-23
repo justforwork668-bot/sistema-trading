@@ -12,5 +12,6 @@ data/candles/**
 !data/candles/.gitkeep
 data/*.sqlite
 data/informe_descarga.json
+data/estrategia/
 
 *.egg-info/
