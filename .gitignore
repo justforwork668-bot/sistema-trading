@@ -14,5 +14,6 @@ data/*.sqlite
 data/informe_descarga.json
 data/estrategia/
 data/diario_confirmaciones.jsonl
+data/capital_cuenta.json
 
 *.egg-info/

@@ -5,6 +5,7 @@ const respuesta = document.getElementById("respuesta");
 const telegram = document.getElementById("telegram");
 const vigilancia = document.getElementById("vigilancia");
 const confirmacion = document.getElementById("confirmacion");
+const capital = document.getElementById("capital");
 const lotaje = document.getElementById("lotaje");
 let caducidad = null;
 let contexto = "";
@@ -22,6 +23,7 @@ async function estadoChat() {
 async function preguntar(texto) {
   respuesta.textContent = "Leyendo el gráfico...";
   confirmacion.hidden = true;
+  capital.hidden = true;
   lotaje.hidden = true;
   const cuerpo = {
     pregunta: texto,
@@ -35,9 +37,16 @@ async function preguntar(texto) {
   const datos = await http.json();
   if (!http.ok) {
     respuesta.textContent = datos.detail || "No se pudo responder.";
-  } else if (datos.pide_lotaje) {
+  } else if (datos.pide_capital) {
     contexto = datos.respuesta;
     respuesta.textContent = datos.respuesta;
+  } else if (datos.pide_lotaje) {
+    if (datos.respuesta.includes("Contexto de ") || !contexto) {
+      contexto = datos.respuesta;
+    } else {
+      contexto = contexto + "\n\n" + datos.respuesta;
+    }
+    respuesta.textContent = contexto;
   } else if (datos.pide_confirmacion && contexto) {
     respuesta.textContent = contexto + "\n\n" + datos.respuesta;
   } else {
@@ -48,14 +57,16 @@ async function preguntar(texto) {
     document.getElementById("simbolo").value = datos.simbolo || datos.prioridad;
   }
   confirmacion.hidden = !(http.ok && datos.pide_confirmacion);
+  capital.hidden = !(http.ok && datos.pide_capital);
   lotaje.hidden = !(http.ok && datos.pide_lotaje);
   if (caducidad) {
     clearTimeout(caducidad);
     caducidad = null;
   }
-  if (http.ok && (datos.pide_confirmacion || datos.pide_lotaje) && datos.caduca_en_segundos) {
+  if (http.ok && (datos.pide_confirmacion || datos.pide_capital || datos.pide_lotaje) && datos.caduca_en_segundos) {
     caducidad = setTimeout(() => {
       confirmacion.hidden = true;
+      capital.hidden = true;
       lotaje.hidden = true;
       respuesta.textContent =
         datos.respuesta +
@@ -68,6 +79,13 @@ async function preguntar(texto) {
 formulario.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   await preguntar(document.getElementById("texto").value);
+});
+
+capital.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const valor = document.getElementById("valor-capital").value;
+  document.getElementById("texto").value = valor;
+  await preguntar(valor);
 });
 
 lotaje.addEventListener("submit", async (evento) => {

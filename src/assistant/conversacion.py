@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from assistant.explicar import contexto_simbolo, decision_sin_propuesta
+from assistant.riesgo import contrato, recomendacion, texto_dinero
 from assistant.vigilancia import Vigilancia
 
 SI = {"si", "sí", "s"}
@@ -29,15 +30,25 @@ def _plano(texto: str) -> str:
     return "".join(letra for letra in descompuesto if unicodedata.category(letra) != "Mn")
 
 
-def _lotaje(texto: str) -> float | None:
+def _numero_positivo(texto: str, sufijos: str) -> float | None:
     limpio = texto.strip().lower().replace(",", ".")
-    limpio = re.sub(r"\s*(lotes?|lotaje)\s*$", "", limpio).strip()
+    limpio = re.sub(rf"\s*({sufijos})\s*$", "", limpio).strip()
     if not re.fullmatch(r"\d+(\.\d+)?", limpio):
         return None
     valor = float(limpio)
     if valor <= 0:
         return None
     return valor
+
+
+def _lotaje(texto: str) -> float | None:
+    return _numero_positivo(texto, r"lotes?|lotaje")
+
+
+def _capital(texto: str) -> float | None:
+    limpio = texto.strip().lower()
+    limpio = re.sub(r"^(capital|cuenta)\s*[:=]?\s*", "", limpio).strip()
+    return _numero_positivo(limpio, r"de capital|capital")
 
 
 def _texto_lotaje(valor: float) -> str:
@@ -56,13 +67,43 @@ def _solo_respuesta(texto: str) -> str | None:
 
 
 class Conversacion:
-    def __init__(self, disco, conocimiento, vigilancia: Vigilancia | None = None, diario: Path | None = None):
+    def __init__(
+        self,
+        disco,
+        conocimiento,
+        vigilancia: Vigilancia | None = None,
+        diario: Path | None = None,
+        capital: Path | None = None,
+    ):
         self.disco = disco
         self.conocimiento = conocimiento
         self.vigilancia = vigilancia or Vigilancia(disco)
         self.diario = Path(diario) if diario else Path(disco.raiz) / "diario_confirmaciones.jsonl"
+        self.capital_ruta = Path(capital) if capital else Path(disco.raiz) / "capital_cuenta.json"
         self._lock = threading.Lock()
         self.pendiente: dict | None = None
+
+    def _ultimo_cierre(self, simbolo: str) -> float | None:
+        for temporalidad in ("1H", "1D", "5m"):
+            velas = self.disco.leer_velas(simbolo, temporalidad)
+            if velas:
+                return float(velas[-1]["close"])
+        return None
+
+    def _contratos(self, simbolos: list[str]) -> list[str]:
+        return [contrato(simbolo, self._ultimo_cierre(simbolo)) for simbolo in simbolos]
+
+    def capital_guardado(self) -> float | None:
+        if not self.capital_ruta.exists():
+            return None
+        try:
+            datos = json.loads(self.capital_ruta.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+        valor = datos.get("capital")
+        if not isinstance(valor, (int, float)) or valor <= 0:
+            return None
+        return float(valor)
 
     def responder(self, pregunta: str, simbolo: str | None = None) -> dict:
         pregunta = (pregunta or "").strip()
@@ -81,6 +122,22 @@ class Conversacion:
                 )
             return self._cerrar(respuesta_corta)
 
+        if self._espera_capital():
+            capital = _capital(pregunta)
+            if capital is not None:
+                salida = self._guardar_capital(capital)
+            elif self._parece_orden(pregunta):
+                salida = self._seguir(pregunta, simbolo)
+            else:
+                salida = self._pedir_capital()
+            if caducada:
+                salida["respuesta"] = (
+                    "La pregunta anterior caducó. Pasaron 12 horas sin respuesta.\n"
+                    + salida["respuesta"]
+                )
+                salida["decision"] = "caducada"
+            return salida
+
         if self._espera_lotaje():
             lotaje = _lotaje(pregunta)
             if lotaje is not None:
@@ -88,15 +145,7 @@ class Conversacion:
             elif self._parece_orden(pregunta):
                 salida = self._seguir(pregunta, simbolo)
             else:
-                salida = self._salida(
-                    "Antes del SÍ o el NO, dime el lotaje. "
-                    "Cuánto quieres arriesgar en esta operación. "
-                    "Escribe un número mayor que cero, por ejemplo 0,10. "
-                    "No hay un lotaje por defecto.",
-                    pide=False,
-                    pide_lotaje=True,
-                    simbolo=(self.pendiente or {}).get("simbolos", [None])[0],
-                )
+                salida = self._pedir_lotaje()
             if caducada:
                 salida["respuesta"] = (
                     "La pregunta anterior caducó. Pasaron 12 horas sin respuesta.\n"
@@ -130,6 +179,10 @@ class Conversacion:
     def _parece_orden(self, pregunta: str) -> bool:
         plano = _plano(pregunta)
         return bool(self._simbolos_en(pregunta)) or self._pide_prioridad(plano) or self._pide_lista(plano) or self._pide_analisis(plano)
+
+    def _espera_capital(self) -> bool:
+        pendiente = self.pendiente
+        return bool(pendiente) and pendiente.get("fase") == "capital"
 
     def _espera_lotaje(self) -> bool:
         pendiente = self.pendiente
@@ -217,7 +270,7 @@ class Conversacion:
         pedidos.sort(key=lambda item: (item != prioridad, item))
         reglas = self.conocimiento.resumen()
         partes = [
-            "Primero el contexto del gráfico. Después el lotaje. El SÍ o el NO va al final.",
+            "Primero el contexto del gráfico. Después el capital, si falta, y el lotaje. El SÍ o el NO va al final.",
             f"Prioridad actual: {prioridad}.",
             f"Símbolos pedidos: {', '.join(pedidos)}.",
         ]
@@ -235,22 +288,35 @@ class Conversacion:
                 f"({self.vigilancia.resumen()['simbolos']} en total)."
             )
         partes.extend(decision_sin_propuesta(reglas))
-        partes.append(
-            "Después de este contexto, dime el lotaje. "
-            "Cuánto quieres arriesgar en esta operación. "
-            "No hay un lotaje por defecto y no se inventa. "
-            "Cuando lo digas, entonces preguntaré SÍ o NO. "
-            "Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca."
-        )
+        capital = self.capital_guardado()
+        partes.extend(recomendacion(capital, self._contratos(pedidos)))
+        if capital is None:
+            partes.append(
+                "Después de este contexto, dime el capital total de la cuenta. "
+                "Luego te preguntaré el lotaje. Puedes enviar el número que quieras. "
+                "Cuando esté el lotaje, preguntaré SÍ o NO. "
+                "Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca."
+            )
+            fase = "capital"
+        else:
+            partes.append(
+                "Después de este contexto, dime el lotaje. "
+                "Puedes enviar el número que quieras, mayor que cero. "
+                "No hay un lotaje por defecto y no se inventa. "
+                "Cuando lo digas, entonces preguntaré SÍ o NO. "
+                "Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca."
+            )
+            fase = "lotaje"
         texto = "\n".join(partes)
         ahora = datetime.now(timezone.utc)
         caduca = ahora + timedelta(hours=PLAZO_HORAS)
         with self._lock:
             self.pendiente = {
-                "fase": "lotaje",
+                "fase": fase,
                 "simbolos": pedidos,
                 "prioridad": prioridad,
                 "pregunta": pregunta,
+                "capital": capital,
                 "lotaje": None,
                 "creada": ahora.strftime(FORMATO_HORA),
                 "caduca": caduca.strftime(FORMATO_HORA),
@@ -258,10 +324,81 @@ class Conversacion:
         return self._salida(
             texto,
             pide=False,
-            pide_lotaje=True,
+            pide_capital=fase == "capital",
+            pide_lotaje=fase == "lotaje",
             simbolo=pedidos[0],
             simbolos=pedidos,
+            capital=capital,
             caduca=caduca.strftime(FORMATO_HORA),
+            caduca_en_segundos=PLAZO_HORAS * 3600,
+        )
+
+    def _pedir_capital(self) -> dict:
+        pendiente = self.pendiente or {}
+        return self._salida(
+            "Antes del lotaje, dime el capital total de la cuenta. "
+            "Escribe un número mayor que cero, por ejemplo 10000. "
+            "Con ese capital te diré cuánto es el 0,50% para cuidar el capital. "
+            "No se inventa el capital.",
+            pide=False,
+            pide_capital=True,
+            simbolo=(pendiente.get("simbolos") or [None])[0],
+            simbolos=pendiente.get("simbolos"),
+        )
+
+    def _pedir_lotaje(self) -> dict:
+        pendiente = self.pendiente or {}
+        partes = recomendacion(
+            pendiente.get("capital") or self.capital_guardado(),
+            self._contratos(pendiente.get("simbolos") or []),
+        )
+        partes.append(
+            "Antes del SÍ o el NO, dime el lotaje. "
+            "Puedes enviar el número que quieras, mayor que cero, por ejemplo 0,10. "
+            "No hay un lotaje por defecto."
+        )
+        return self._salida(
+            "\n".join(partes),
+            pide=False,
+            pide_lotaje=True,
+            simbolo=(pendiente.get("simbolos") or [None])[0],
+            simbolos=pendiente.get("simbolos"),
+            capital=pendiente.get("capital"),
+        )
+
+    def _guardar_capital(self, capital: float) -> dict:
+        with self._lock:
+            pendiente = self.pendiente
+            if not pendiente or pendiente.get("fase") != "capital":
+                return self._salida(
+                    "Todavía no hay un contexto pendiente. "
+                    "Primero pide que analice un gráfico. "
+                    "Después de ese contexto te preguntaré el capital y el lotaje.",
+                    pide=False,
+                )
+            pendiente["capital"] = capital
+            pendiente["fase"] = "lotaje"
+            caduca = pendiente["caduca"]
+            simbolos = list(pendiente["simbolos"])
+        self.capital_ruta.parent.mkdir(parents=True, exist_ok=True)
+        self.capital_ruta.write_text(
+            json.dumps({"capital": capital}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        partes = [f"Capital anotado: {texto_dinero(capital)}."]
+        partes.extend(recomendacion(capital, self._contratos(simbolos)))
+        partes.append(
+            "Ahora dime el lotaje. Puedes enviar el número que quieras, mayor que cero. "
+            "Cuando lo digas, entonces preguntaré SÍ o NO."
+        )
+        return self._salida(
+            "\n".join(partes),
+            pide=False,
+            pide_lotaje=True,
+            simbolo=simbolos[0],
+            simbolos=simbolos,
+            capital=capital,
+            caduca=caduca,
             caduca_en_segundos=PLAZO_HORAS * 3600,
         )
 
@@ -280,9 +417,10 @@ class Conversacion:
             pendiente["fase"] = "confirmacion"
             caduca = pendiente["caduca"]
             simbolos = list(pendiente["simbolos"])
+            capital = pendiente.get("capital")
         texto = (
             f"Lotaje anotado: {pendiente['lotaje_texto']}. "
-            "Eso es lo que indicaste que quieres arriesgar en esta operación.\n"
+            "Eso es el número que enviaste. No es un lotaje por defecto.\n"
             "Después de este contexto y de ese lotaje, responde SÍ o NO. "
             "SÍ deja anotado que aceptas esta lectura, la acción de no operar y ese lotaje. "
             "NO deja anotado que no la aceptas. "
@@ -295,6 +433,7 @@ class Conversacion:
             simbolo=simbolos[0],
             simbolos=simbolos,
             lotaje=lotaje,
+            capital=capital,
             caduca=caduca,
             caduca_en_segundos=PLAZO_HORAS * 3600,
         )
@@ -307,28 +446,24 @@ class Conversacion:
             return self._salida(
                 "Todavía no hay un contexto pendiente. "
                 "Primero pide que analice un gráfico. "
-                "Después de ese contexto te preguntaré el lotaje, y luego SÍ o NO.",
+                "Después de ese contexto te preguntaré el capital, el lotaje, y luego SÍ o NO.",
                 pide=False,
             )
+        if pendiente.get("fase") == "capital" or pendiente.get("capital") is None:
+            with self._lock:
+                self.pendiente = pendiente
+            return self._pedir_capital()
         if pendiente.get("fase") != "confirmacion" or pendiente.get("lotaje") is None:
             with self._lock:
                 self.pendiente = pendiente
-            return self._salida(
-                "Antes del SÍ o el NO, dime el lotaje. "
-                "Cuánto quieres arriesgar en esta operación. "
-                "Escribe un número mayor que cero, por ejemplo 0,10. "
-                "No hay un lotaje por defecto.",
-                pide=False,
-                pide_lotaje=True,
-                simbolo=pendiente["simbolos"][0],
-                simbolos=pendiente["simbolos"],
-            )
+            return self._pedir_lotaje()
         registro = {
             "hora_utc": datetime.now(timezone.utc).strftime(FORMATO_HORA),
             "respuesta": respuesta,
             "simbolos": pendiente["simbolos"],
             "prioridad": pendiente["prioridad"],
             "pregunta": pendiente["pregunta"],
+            "capital": pendiente.get("capital"),
             "lotaje": pendiente["lotaje"],
             "propuesta": None,
             "orden_enviada": False,
@@ -371,6 +506,7 @@ class Conversacion:
             "simbolos": pendiente["simbolos"],
             "prioridad": pendiente["prioridad"],
             "pregunta": pendiente["pregunta"],
+            "capital": pendiente.get("capital"),
             "lotaje": pendiente.get("lotaje"),
             "propuesta": None,
             "orden_enviada": False,
@@ -389,7 +525,9 @@ class Conversacion:
         decision: str | None = None,
         caduca: str | None = None,
         caduca_en_segundos: int | None = None,
+        pide_capital: bool = False,
         pide_lotaje: bool = False,
+        capital: float | None = None,
         lotaje: float | None = None,
     ) -> dict:
         vigilancia = self.vigilancia.resumen()
@@ -399,7 +537,9 @@ class Conversacion:
             "prioridad": vigilancia["prioridad"],
             "respuesta": texto,
             "pide_confirmacion": pide,
+            "pide_capital": pide_capital,
             "pide_lotaje": pide_lotaje,
+            "capital": capital,
             "lotaje": lotaje,
             "decision": decision,
             "caduca": caduca,

@@ -14,7 +14,8 @@
       Puedes pedir que analice un símbolo, varios, o que cambie la prioridad.
       El chat vigila los activos de la lista.
       Primero cuenta qué está pasando en el gráfico y qué se puede decidir.
-      Después de ese contexto te pregunta el lotaje: cuánto quieres arriesgar en esa operación.
+      Después de ese contexto te recomienda arriesgar el 0,50% del capital total para cuidarlo.
+      Si falta el capital, lo pregunta. Luego te pregunta el lotaje: puedes enviar el número que quieras.
       El SÍ o el NO aparece después del lotaje. Tienes 12 horas para responder.
       Este chat no propone operaciones y no envía órdenes.
       El mismo chat puede usarse en Telegram cuando el token y el chat permitido estén guardados en el ordenador.
@@ -33,6 +34,13 @@
     </form>
     <p id="telegram" class="estado"></p>
     <pre id="respuesta" class="documento">La respuesta aparece aquí.</pre>
+    <form id="capital" class="confirmacion" hidden>
+      <label>
+        Capital total
+        <input id="valor-capital" type="text" maxlength="20" placeholder="10000" required>
+      </label>
+      <button type="submit">Anotar capital</button>
+    </form>
     <form id="lotaje" class="confirmacion" hidden>
       <label>
         Lotaje

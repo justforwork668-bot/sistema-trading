@@ -111,7 +111,27 @@ no_operar_si:
   definiciones_operativas: null
 riesgo:
   calculo_previo: 1R_perdida_si_salta_el_stop
-  riesgo_porcentaje_cuenta: null
+  riesgo_porcentaje_cuenta:
+    para_cuidar_capital: 0.50
+    tope_habitual: 1
+    maximo_solo_si_acierto_verdaderamente_alto: 2
+    definido_por: Jhon Pareja
+    fecha: "2026-12-25"
+    independiente_del_tamano_del_capital: true
+    que_cuenta_como_acierto_verdaderamente_alto: null
+    capital_de_la_cuenta: null
+  tamano_lote:
+    forex_unidades_divisa_base: 100000
+    oro_onzas_troy: 100
+    oro_valor_nominal: cien_por_precio_actual
+    oro_precio_fijo: false
+    margen_depende_del_apalancamiento: true
+    apalancamiento: null
+    apalancamiento_lo_pone_jhon_en_el_broker: true
+    solo_jhon_lo_cambia_a_mano: true
+    el_sistema_no_modifica_el_apalancamiento: true
+    definido_por: Jhon Pareja
+    fecha: "2026-12-25"
   simbolos: null
   sesion_u_horario: null
   noticias: null

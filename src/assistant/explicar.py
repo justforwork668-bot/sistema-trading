@@ -172,7 +172,7 @@ def decision_sin_propuesta(reglas: dict) -> list[str]:
         "si la media de 50 es simple o exponencial; "
         "si el precio tiene que tocar, cerrar o quedarse en el retroceso; "
         "qué ruptura, cierre y confirmación pide la entrada de 5 minutos; "
-        "el riesgo por operación; símbolos, horario y noticias.",
+        "qué cuenta como acierto verdaderamente alto; símbolos, horario y noticias.",
         f"Hay {len(nulos)} campos en null.",
         "La acción que sí se puede tomar ahora: no operar, "
         "seguir vigilando la lista y mirar primero el símbolo que pediste. "
