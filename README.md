@@ -159,6 +159,7 @@ Quedó así, y no se ha añadido nada más:
 - Si es una venta, el trazo va del máximo al mínimo. Si es una compra, del mínimo al máximo. Jhon lo aclaró el 23 de diciembre de 2026.
 - En el diario, la resistencia es el máximo más actual y el soporte es el mínimo más actual. Jhon lo dijo el 23 de diciembre de 2026.
 - El riesgo no depende del tamaño del capital. Para cuidar el capital, 0,50% del capital total. El tope habitual es 1% o menos. El 2% queda solo si el acierto es verdaderamente alto. Jhon lo dijo el 25 de diciembre de 2026. Qué cuenta como ese acierto sigue en `null`.
+- En Forex, 1 lote estándar son 100.000 unidades de la divisa base. En oro, 1 lote estándar son 100 onzas troy, y el valor nominal es 100 por el precio actual. El margen depende del apalancamiento, que sigue sin definir.
 - Cualquier otro punto que el PDF y Jhon no definieron sigue en `null`.
 
 En la ficha se puede guardar un PDF o un texto. Eso no cambia la versión aprobada y no crea reglas nuevas.
@@ -179,7 +180,7 @@ La respuesta va en este orden:
 4. Luego pregunta el lotaje. Puedes enviar el número que quieras, mayor que cero.
 5. Cuando ya está el lotaje, pregunta SÍ o NO.
 
-No hay un lotaje por defecto. El lotaje en lotes no se calcula mientras falten la distancia al stop y el valor de un lote. Un SÍ o un NO queda anotado, junto con el capital y el lotaje. No envía ninguna orden. Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca y un SÍ o un NO tardío ya no cuenta. No propone una operación.
+No hay un lotaje por defecto. El chat dice qué es 1 lote y su valor nominal con el último cierre. El número de lotes no se calcula mientras falte la distancia al stop. Un SÍ o un NO queda anotado, junto con el capital y el lotaje. No envía ninguna orden. Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca y un SÍ o un NO tardío ya no cuenta. No propone una operación.
 
 El mismo chat puede contestar en Telegram. En el archivo `.env` del proyecto, que no se sube al repositorio, pon:
 

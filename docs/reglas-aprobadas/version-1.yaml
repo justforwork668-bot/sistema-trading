@@ -120,6 +120,15 @@ riesgo:
     independiente_del_tamano_del_capital: true
     que_cuenta_como_acierto_verdaderamente_alto: null
     capital_de_la_cuenta: null
+  tamano_lote:
+    forex_unidades_divisa_base: 100000
+    oro_onzas_troy: 100
+    oro_valor_nominal: cien_por_precio_actual
+    oro_precio_fijo: false
+    margen_depende_del_apalancamiento: true
+    apalancamiento: null
+    definido_por: Jhon Pareja
+    fecha: "2026-12-25"
   simbolos: null
   sesion_u_horario: null
   noticias: null

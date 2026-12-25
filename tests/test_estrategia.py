@@ -30,6 +30,10 @@ def test_carga_la_version_ya_aprobada():
     assert riesgo["maximo_solo_si_acierto_verdaderamente_alto"] == 2
     assert riesgo["que_cuenta_como_acierto_verdaderamente_alto"] is None
     assert riesgo["capital_de_la_cuenta"] is None
+    lote = resumen["reglas"]["riesgo"]["tamano_lote"]
+    assert lote["forex_unidades_divisa_base"] == 100000
+    assert lote["oro_onzas_troy"] == 100
+    assert lote["apalancamiento"] is None
     definicion = resumen["reglas"]["day_trading"]["direccion"]["definicion_soporte_resistencia"]
     assert definicion["resistencia"] == "maximo_mas_actual"
     assert definicion["soporte"] == "minimo_mas_actual"

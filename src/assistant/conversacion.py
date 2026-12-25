@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from assistant.explicar import contexto_simbolo, decision_sin_propuesta
-from assistant.riesgo import recomendacion, texto_dinero
+from assistant.riesgo import contrato, recomendacion, texto_dinero
 from assistant.vigilancia import Vigilancia
 
 SI = {"si", "sí", "s"}
@@ -82,6 +82,16 @@ class Conversacion:
         self.capital_ruta = Path(capital) if capital else Path(disco.raiz) / "capital_cuenta.json"
         self._lock = threading.Lock()
         self.pendiente: dict | None = None
+
+    def _ultimo_cierre(self, simbolo: str) -> float | None:
+        for temporalidad in ("1H", "1D", "5m"):
+            velas = self.disco.leer_velas(simbolo, temporalidad)
+            if velas:
+                return float(velas[-1]["close"])
+        return None
+
+    def _contratos(self, simbolos: list[str]) -> list[str]:
+        return [contrato(simbolo, self._ultimo_cierre(simbolo)) for simbolo in simbolos]
 
     def capital_guardado(self) -> float | None:
         if not self.capital_ruta.exists():
@@ -279,7 +289,7 @@ class Conversacion:
             )
         partes.extend(decision_sin_propuesta(reglas))
         capital = self.capital_guardado()
-        partes.extend(recomendacion(capital))
+        partes.extend(recomendacion(capital, self._contratos(pedidos)))
         if capital is None:
             partes.append(
                 "Después de este contexto, dime el capital total de la cuenta. "
@@ -338,7 +348,10 @@ class Conversacion:
 
     def _pedir_lotaje(self) -> dict:
         pendiente = self.pendiente or {}
-        partes = recomendacion(pendiente.get("capital") or self.capital_guardado())
+        partes = recomendacion(
+            pendiente.get("capital") or self.capital_guardado(),
+            self._contratos(pendiente.get("simbolos") or []),
+        )
         partes.append(
             "Antes del SÍ o el NO, dime el lotaje. "
             "Puedes enviar el número que quieras, mayor que cero, por ejemplo 0,10. "
@@ -373,7 +386,7 @@ class Conversacion:
             encoding="utf-8",
         )
         partes = [f"Capital anotado: {texto_dinero(capital)}."]
-        partes.extend(recomendacion(capital))
+        partes.extend(recomendacion(capital, self._contratos(simbolos)))
         partes.append(
             "Ahora dime el lotaje. Puedes enviar el número que quieras, mayor que cero. "
             "Cuando lo digas, entonces preguntaré SÍ o NO."

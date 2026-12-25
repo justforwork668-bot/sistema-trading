@@ -42,6 +42,8 @@ def test_chat_explica_por_que_no_hay_trade():
     assert "fibonacci" in bajo
     assert "no operar" in bajo
     assert "0,50%" in texto
+    assert "100 onzas" in texto
+    assert "apalancamiento" in bajo
     assert texto.index("Contexto de XAUUSD") < texto.index("0,50%")
     assert texto.index("Qué se puede decidir") < texto.index("dime el capital")
     assert "responde SÍ o NO" not in texto
@@ -101,6 +103,9 @@ def test_si_despues_del_contexto_no_envia_orden():
     assert "0,50%" in capital["respuesta"]
     assert "50" in capital["respuesta"]
     assert "cualquier número" in capital["respuesta"].lower()
+    assert "100 onzas" in capital["respuesta"]
+    assert "100.000" in capital["respuesta"]
+    assert "distancia al stop" in capital["respuesta"].lower()
     lotaje = cliente.post("/api/chat", json={"pregunta": "0,10"}).json()
     assert lotaje["pide_confirmacion"] is True
     assert lotaje["lotaje"] == 0.10
