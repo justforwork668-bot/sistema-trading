@@ -24,7 +24,12 @@ def test_carga_la_version_ya_aprobada():
     assert resumen["fibonacci"]["sentido_del_trazo"]["si_es_venta"] == "del_maximo_al_minimo"
     assert resumen["fibonacci"]["sentido_del_trazo"]["si_es_compra"] == "del_minimo_al_maximo"
     assert resumen["fibonacci"]["ventana_velas"] is None
-    assert resumen["reglas"]["riesgo"]["riesgo_porcentaje_cuenta"] is None
+    riesgo = resumen["reglas"]["riesgo"]["riesgo_porcentaje_cuenta"]
+    assert riesgo["para_cuidar_capital"] == 0.50
+    assert riesgo["tope_habitual"] == 1
+    assert riesgo["maximo_solo_si_acierto_verdaderamente_alto"] == 2
+    assert riesgo["que_cuenta_como_acierto_verdaderamente_alto"] is None
+    assert riesgo["capital_de_la_cuenta"] is None
     definicion = resumen["reglas"]["day_trading"]["direccion"]["definicion_soporte_resistencia"]
     assert definicion["resistencia"] == "maximo_mas_actual"
     assert definicion["soporte"] == "minimo_mas_actual"

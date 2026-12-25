@@ -99,7 +99,7 @@ a { color: var(--acento); }
   margin: 12px 0;
 }
 
-#texto, #simbolo, #valor-lotaje {
+#texto, #simbolo, #valor-lotaje, #valor-capital {
   background: #0d121b;
   color: var(--texto);
   border: 1px solid var(--linea);

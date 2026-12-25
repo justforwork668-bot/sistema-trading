@@ -1,6 +1,6 @@
 # Estrategia de trading de Alex Ruiz para 2027 (aprobada)
 
-**Estado:** `aprobada`. Recibido el 22 de diciembre de 2026. Jhon Pareja indicó que el texto anterior de reglas fue un error. Este documento sustituye ese borrador. Jhon la dio por aprobada el 22 de diciembre de 2026, con estas aclaraciones suyas: estilo day trading; el máximo y el mínimo del Fibonacci son los más recientes; se toman en la mecha. Los puntos que el PDF y Jhon no definieron siguen en `null` y no se inventan. El sistema no debe proponer una operación si le falta un dato necesario para esa regla.
+**Estado:** `aprobada`. Recibido el 22 de diciembre de 2026. Jhon Pareja indicó que el texto anterior de reglas fue un error. Este documento sustituye ese borrador. Jhon la dio por aprobada el 22 de diciembre de 2026, con estas aclaraciones suyas: estilo day trading; el máximo y el mínimo del Fibonacci son los más recientes; se toman en la mecha. El 23 de diciembre de 2026 añadió el sentido del trazo: en una venta, del máximo al mínimo; en una compra, del mínimo al máximo. Ese mismo día definió el soporte y la resistencia del diario: la resistencia es el máximo más actual y el soporte es el mínimo más actual. El 25 de diciembre de 2026 definió el riesgo de la cuenta, con independencia del tamaño del capital: para cuidar el capital, 0,50% del capital total; como tope habitual, 1% o menos; y 2% como máximo solo en operaciones con un porcentaje de acierto verdaderamente alto. Qué cuenta como acierto verdaderamente alto, el capital de la cuenta, la distancia al stop y el valor del lote siguen sin definir. Los puntos que el PDF y Jhon no definieron siguen en `null` y no se inventan. El sistema no debe proponer una operación si le falta un dato necesario para esa regla.
 
 **Fuente:** `/cursor/stores/bc-84e19bb6-3e31-4e9c-9f7c-f038ed3a2030/uploads/Estrategia de trading de Alex Ruiz para 2027.pdf` (2 páginas, texto extraído). El PDF se presenta como «Estrategia de trading de Alex Ruiz para 2027», fechado «Dec 22, 2026 · John».
 
@@ -90,7 +90,7 @@ Estos puntos no están definidos en el PDF. No se rellenan.
 9. Qué nivel es la «extensión máxima de Fibonacci».
 10. En qué orden o bajo qué condición se ejecutan los tres cierres parciales si el precio no llega a todos los objetivos, y qué pasa con el resto de la posición.
 11. Si la EMA de 50 del tercer cierre es siempre la de 5 minutos, o si se puede elegir 15 minutos o 1 hora. El PDF describe las tres y dice que él usa la de 5 minutos.
-12. Cuánto se arriesga por operación. El PDF dice que antes de cada entrada se calcula 1R, pero no fija un porcentaje de la cuenta.
+12. Cuánto se arriesga por operación. El PDF dice que antes de cada entrada se calcula 1R, pero no fija un porcentaje de la cuenta. El 23 de diciembre de 2026 Jhon pidió que, antes del SÍ o el NO, el chat le pregunte el lotaje de esa operación. El 25 de diciembre de 2026 definió el riesgo, con independencia del capital: 0,50% del capital total para cuidar el capital, 1% o menos como tope habitual, y 2% como máximo solo si el acierto es verdaderamente alto. Siguen sin definir qué cuenta como acierto verdaderamente alto, el capital de la cuenta, la distancia al stop y el valor del lote. Eso no fija un lotaje por defecto.
 13. Símbolos, sesión u horario, y filtro de noticias.
 14. Los pasos concretos de swing trading y de scalping. El PDF detalla pasos solo para day trading.
 15. Cómo se aplica en la práctica cada veto de «cuándo no operar» (qué es un párrafo, forzar niveles, mitad de camino, descanso, primera ruptura obvia), salvo el enunciado literal.
@@ -215,7 +215,15 @@ no_operar_si:
   definiciones_operativas: null
 riesgo:
   calculo_previo: 1R_perdida_si_salta_el_stop
-  riesgo_porcentaje_cuenta: null
+  riesgo_porcentaje_cuenta:
+    para_cuidar_capital: 0.50
+    tope_habitual: 1
+    maximo_solo_si_acierto_verdaderamente_alto: 2
+    definido_por: Jhon Pareja
+    fecha: "2026-12-25"
+    independiente_del_tamano_del_capital: true
+    que_cuenta_como_acierto_verdaderamente_alto: null
+    capital_de_la_cuenta: null
   simbolos: null
   sesion_u_horario: null
   noticias: null

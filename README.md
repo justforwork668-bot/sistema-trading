@@ -158,6 +158,7 @@ Quedó así, y no se ha añadido nada más:
 - El máximo y el mínimo son los más recientes, medidos en la mecha.
 - Si es una venta, el trazo va del máximo al mínimo. Si es una compra, del mínimo al máximo. Jhon lo aclaró el 23 de diciembre de 2026.
 - En el diario, la resistencia es el máximo más actual y el soporte es el mínimo más actual. Jhon lo dijo el 23 de diciembre de 2026.
+- El riesgo no depende del tamaño del capital. Para cuidar el capital, 0,50% del capital total. El tope habitual es 1% o menos. El 2% queda solo si el acierto es verdaderamente alto. Jhon lo dijo el 25 de diciembre de 2026. Qué cuenta como ese acierto sigue en `null`.
 - Cualquier otro punto que el PDF y Jhon no definieron sigue en `null`.
 
 En la ficha se puede guardar un PDF o un texto. Eso no cambia la versión aprobada y no crea reglas nuevas.
@@ -174,10 +175,11 @@ La respuesta va en este orden:
 
 1. Qué se ve en el diario, en 1 hora y en 5 minutos del símbolo pedido.
 2. Qué se puede decidir con las reglas aprobadas. Si faltan definiciones, la acción es no operar.
-3. Después de ese contexto, pregunta el lotaje: cuánto quieres arriesgar en esa operación.
-4. Cuando ya está el lotaje, pregunta SÍ o NO.
+3. Después de ese contexto, recomienda arriesgar el 0,50% del capital total para cuidarlo. Si todavía no está el capital, lo pregunta.
+4. Luego pregunta el lotaje. Puedes enviar el número que quieras, mayor que cero.
+5. Cuando ya está el lotaje, pregunta SÍ o NO.
 
-No hay un lotaje por defecto. Un SÍ o un NO queda anotado, junto con el lotaje. No envía ninguna orden. Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca y un SÍ o un NO tardío ya no cuenta. No propone una operación.
+No hay un lotaje por defecto. El lotaje en lotes no se calcula mientras falten la distancia al stop y el valor de un lote. Un SÍ o un NO queda anotado, junto con el capital y el lotaje. No envía ninguna orden. Tienes 12 horas para responder. Si no respondes en ese plazo, la pregunta caduca y un SÍ o un NO tardío ya no cuenta. No propone una operación.
 
 El mismo chat puede contestar en Telegram. En el archivo `.env` del proyecto, que no se sube al repositorio, pon:
 

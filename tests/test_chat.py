@@ -7,7 +7,17 @@ from app.main import CHARLA, app
 
 def _cliente():
     CHARLA.pendiente = None
+    if CHARLA.capital_ruta.exists():
+        CHARLA.capital_ruta.unlink()
     return TestClient(app)
+
+
+def _hasta_lotaje(cliente, capital="10000"):
+    cliente.post(
+        "/api/chat",
+        json={"pregunta": "Analiza XAUUSD", "simbolo": "XAUUSD"},
+    )
+    return cliente.post("/api/chat", json={"pregunta": capital}).json()
 
 
 def test_chat_explica_por_que_no_hay_trade():
@@ -21,7 +31,8 @@ def test_chat_explica_por_que_no_hay_trade():
     assert datos["propuesta"] is None
     assert datos["ordenes"] is False
     assert datos["pide_confirmacion"] is False
-    assert datos["pide_lotaje"] is True
+    assert datos["pide_capital"] is True
+    assert datos["pide_lotaje"] is False
     texto = datos["respuesta"]
     bajo = texto.lower()
     assert "null" in bajo
@@ -30,8 +41,9 @@ def test_chat_explica_por_que_no_hay_trade():
     assert "5 minutos" in bajo
     assert "fibonacci" in bajo
     assert "no operar" in bajo
-    assert texto.index("Contexto de XAUUSD") < texto.index("dime el lotaje")
-    assert texto.index("Qué se puede decidir") < texto.index("dime el lotaje")
+    assert "0,50%" in texto
+    assert texto.index("Contexto de XAUUSD") < texto.index("0,50%")
+    assert texto.index("Qué se puede decidir") < texto.index("dime el capital")
     assert "responde SÍ o NO" not in texto
     assert "4069" not in texto
     assert "12 horas" in bajo
@@ -80,7 +92,15 @@ def test_si_despues_del_contexto_no_envia_orden():
         json={"pregunta": "Analiza XAUUSD y EURUSD", "simbolo": "XAUUSD"},
     ).json()
     assert primera["pide_confirmacion"] is False
-    assert primera["pide_lotaje"] is True
+    assert primera["pide_capital"] is True
+    assert primera["pide_lotaje"] is False
+    capital = cliente.post("/api/chat", json={"pregunta": "10000"}).json()
+    assert capital["pide_lotaje"] is True
+    assert capital["pide_confirmacion"] is False
+    assert capital["capital"] == 10000
+    assert "0,50%" in capital["respuesta"]
+    assert "50" in capital["respuesta"]
+    assert "cualquier número" in capital["respuesta"].lower()
     lotaje = cliente.post("/api/chat", json={"pregunta": "0,10"}).json()
     assert lotaje["pide_confirmacion"] is True
     assert lotaje["lotaje"] == 0.10
@@ -98,7 +118,7 @@ def test_si_despues_del_contexto_no_envia_orden():
 
 def test_no_despues_del_contexto():
     cliente = _cliente()
-    cliente.post("/api/chat", json={"pregunta": "Analiza XAUUSD"})
+    _hasta_lotaje(cliente)
     cliente.post("/api/chat", json={"pregunta": "0.10"})
     datos = cliente.post("/api/chat", json={"pregunta": "NO"}).json()
     assert datos["decision"] == "no"
@@ -110,20 +130,35 @@ def test_si_antes_del_lotaje_no_confirma():
     cliente = _cliente()
     cliente.post("/api/chat", json={"pregunta": "Analiza XAUUSD"})
     datos = cliente.post("/api/chat", json={"pregunta": "SÍ"}).json()
-    assert datos["pide_lotaje"] is True
+    assert datos["pide_capital"] is True
+    assert datos["pide_lotaje"] is False
     assert datos["pide_confirmacion"] is False
     assert datos["decision"] is None
+    assert "capital" in datos["respuesta"].lower()
+    assert CHARLA.pendiente["fase"] == "capital"
+    cliente.post("/api/chat", json={"pregunta": "10000"})
+    datos = cliente.post("/api/chat", json={"pregunta": "SÍ"}).json()
+    assert datos["pide_lotaje"] is True
+    assert datos["pide_confirmacion"] is False
     assert "dime el lotaje" in datos["respuesta"].lower()
     assert CHARLA.pendiente["fase"] == "lotaje"
 
 
 def test_lotaje_invalido_no_sigue():
     cliente = _cliente()
-    cliente.post("/api/chat", json={"pregunta": "Analiza XAUUSD"})
+    _hasta_lotaje(cliente)
     datos = cliente.post("/api/chat", json={"pregunta": "mucho"}).json()
     assert datos["pide_lotaje"] is True
     assert datos["pide_confirmacion"] is False
     assert CHARLA.pendiente["lotaje"] is None
+
+
+def test_lotaje_acepta_cualquier_numero():
+    cliente = _cliente()
+    _hasta_lotaje(cliente)
+    datos = cliente.post("/api/chat", json={"pregunta": "1,25"}).json()
+    assert datos["pide_confirmacion"] is True
+    assert datos["lotaje"] == 1.25
 
 
 def test_si_tardio_no_cuenta():
@@ -144,7 +179,9 @@ def test_pagina_del_chat():
     assert pagina.status_code == 200
     texto = pagina.text.lower()
     assert "no propone operaciones" in texto
+    assert "0,50%" in pagina.text
     assert "sí o el no aparece después del lotaje" in texto
+    assert 'id="capital"' in pagina.text
     assert 'id="lotaje"' in pagina.text
     assert "12 horas" in texto
     assert 'id="btn-si"' in pagina.text
