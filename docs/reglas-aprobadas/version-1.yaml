@@ -127,6 +127,9 @@ riesgo:
     oro_precio_fijo: false
     margen_depende_del_apalancamiento: true
     apalancamiento: null
+    apalancamiento_lo_pone_jhon_en_el_broker: true
+    solo_jhon_lo_cambia_a_mano: true
+    el_sistema_no_modifica_el_apalancamiento: true
     definido_por: Jhon Pareja
     fecha: "2026-12-25"
   simbolos: null

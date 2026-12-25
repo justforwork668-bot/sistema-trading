@@ -9,7 +9,8 @@ Ese acierto todavía no está definido, así que no se recomienda el 2%.
 En Forex, 1 lote estándar son 100.000 unidades de la divisa base.
 En oro, 1 lote estándar son 100 onzas troy. El valor nominal es
 100 por el precio actual. No es un precio fijo.
-El margen para abrir depende del apalancamiento, que no está definido.
+El apalancamiento lo pone Jhon en el broker y solo él lo cambia, a mano.
+El sistema no lo modifica.
 El número de lotes no se calcula mientras falte la distancia al stop.
 No se inventa un lotaje.
 """
@@ -80,8 +81,8 @@ def recomendacion(capital: float | None, contratos: list[str] | None = None) -> 
     if contratos:
         lineas.extend(contratos)
     lineas.append(
-        "El margen que te exijan para abrir depende del apalancamiento de la cuenta. "
-        "Ese apalancamiento no está definido y no se inventa."
+        "El apalancamiento lo pones tú en el broker y solo tú lo cambias, a mano. "
+        "El sistema no lo modifica. El margen para abrir depende de ese apalancamiento."
     )
     if capital is None:
         lineas.append(

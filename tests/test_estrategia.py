@@ -34,6 +34,9 @@ def test_carga_la_version_ya_aprobada():
     assert lote["forex_unidades_divisa_base"] == 100000
     assert lote["oro_onzas_troy"] == 100
     assert lote["apalancamiento"] is None
+    assert lote["apalancamiento_lo_pone_jhon_en_el_broker"] is True
+    assert lote["solo_jhon_lo_cambia_a_mano"] is True
+    assert lote["el_sistema_no_modifica_el_apalancamiento"] is True
     definicion = resumen["reglas"]["day_trading"]["direccion"]["definicion_soporte_resistencia"]
     assert definicion["resistencia"] == "maximo_mas_actual"
     assert definicion["soporte"] == "minimo_mas_actual"

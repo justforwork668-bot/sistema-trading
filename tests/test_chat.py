@@ -44,6 +44,8 @@ def test_chat_explica_por_que_no_hay_trade():
     assert "0,50%" in texto
     assert "100 onzas" in texto
     assert "apalancamiento" in bajo
+    assert "solo tú lo cambias" in bajo
+    assert "no lo modifica" in bajo
     assert texto.index("Contexto de XAUUSD") < texto.index("0,50%")
     assert texto.index("Qué se puede decidir") < texto.index("dime el capital")
     assert "responde SÍ o NO" not in texto
